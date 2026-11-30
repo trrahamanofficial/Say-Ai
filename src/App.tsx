@@ -325,6 +325,11 @@ export default function App() {
     });
   }, [messages, currentSessionId]);
 
+  const handleOpenSession = (session: ChatSession) => {
+    setCurrentSessionId(session.id);
+    setMessages(Array.isArray(session.messages) ? session.messages : []);
+  };
+
   // Start a clean conversation while preserving the previous session in history.
   const handleNewChat = () => {
     setMessages([]);
@@ -660,11 +665,11 @@ export default function App() {
           <div className="hidden lg:block">
             <Sidebar
               currentScreen={currentScreen}
+              currentSessionId={currentSessionId}
+              sessions={sessions}
               onNavigate={setCurrentScreen}
-              onOpenPro={() => setCurrentScreen('pro')}
-              onLogout={handleLogout}
-              onDownloadProjectZip={handleDownloadProjectZip}
-              isAdmin={isAuthenticated && userProfile.role === 'admin'}
+              onNewChat={handleNewChat}
+              onSelectSession={handleOpenSession}
             />
           </div>
         )}
@@ -717,17 +722,11 @@ export default function App() {
             </button>
             <Sidebar
               currentScreen={currentScreen}
+              currentSessionId={currentSessionId}
+              sessions={sessions}
               onNavigate={setCurrentScreen}
-              onOpenPro={() => {
-                setIsMobileDrawerOpen(false);
-                setCurrentScreen('pro');
-              }}
-              onLogout={() => {
-                setIsMobileDrawerOpen(false);
-                void handleLogout();
-              }}
-              onDownloadProjectZip={handleDownloadProjectZip}
-              isAdmin={isAuthenticated && userProfile.role === 'admin'}
+              onNewChat={handleNewChat}
+              onSelectSession={handleOpenSession}
               onCloseMobileDrawer={() => setIsMobileDrawerOpen(false)}
             />
           </div>
