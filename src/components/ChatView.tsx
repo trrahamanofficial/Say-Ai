@@ -62,19 +62,34 @@ export const ChatView: React.FC<ChatViewProps> = ({
     if (event.pointerType !== 'touch' || !event.isPrimary) return;
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, button, a, [contenteditable="true"]')) return;
-    // Keep clear of Android's system-back edge zone while allowing a swipe from the left side.
-    if (event.clientX < 28 || event.clientX > window.innerWidth * 0.38) return;
-    swipeStartRef.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, horizontal: false };
+    // Leave the first few pixels to Android's system navigation gesture.
+    if (event.clientX < 24 || event.clientX > window.innerWidth * 0.42) return;
+    swipeStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+      horizontal: false
+    };
   };
 
   const handleChatPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = swipeStartRef.current;
     if (!start || start.pointerId !== event.pointerId) return;
+
     const deltaX = event.clientX - start.x;
     const deltaY = Math.abs(event.clientY - start.y);
-    if (deltaX > 12 && deltaX > deltaY * 1.25) {
+
+    // Wait for a clear horizontal intention so normal vertical scrolling stays native.
+    if (!start.horizontal && deltaX > 8 && deltaX > deltaY * 1.15) {
       start.horizontal = true;
-      // Prevent horizontal page gestures only after the user's intent is clear.
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture is optional; the capture-phase handlers still handle the gesture.
+      }
+    }
+
+    if (start.horizontal) {
       event.preventDefault();
     }
   };
@@ -82,10 +97,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const handleChatPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = swipeStartRef.current;
     swipeStartRef.current = null;
-    if (!start || start.pointerId !== event.pointerId || !start.horizontal) return;
+    if (!start || start.pointerId !== event.pointerId) return;
+
     const deltaX = event.clientX - start.x;
     const deltaY = Math.abs(event.clientY - start.y);
-    if (deltaX >= 72 && deltaY <= Math.max(64, deltaX * 0.65)) onNavigate('history');
+    const isClearRightSwipe =
+      start.horizontal &&
+      deltaX >= 58 &&
+      deltaY <= Math.max(72, deltaX * 0.7);
+
+    if (isClearRightSwipe) onNavigate('history');
   };
 
   const handleChatPointerCancel = () => {
