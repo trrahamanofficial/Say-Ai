@@ -1,93 +1,23 @@
 import React from 'react';
-import {
-  LayoutDashboard,
-  MessageSquare,
-  Image as ImageIcon,
-  Mic,
-  Sliders,
-  History,
-  Settings,
-  User,
-  Crown,
-  LogOut,
-  Video,
-  ArrowRight,
-  Sparkles,
-  Download,
-  ShieldCheck
-} from 'lucide-react';
+import { MessageSquare, Plus, PanelLeftClose } from 'lucide-react';
 import { SayAiLogo } from './Logo';
-import { ScreenType } from '../types';
-
-interface SidebarProps {
-  currentScreen: ScreenType;
-  onNavigate: (screen: ScreenType) => void;
-  onOpenPro: () => void;
-  onLogout: () => void;
-  onDownloadProjectZip: () => void;
-  className?: string;
-  onCloseMobileDrawer?: () => void;
-  isAdmin?: boolean;
-}
-
-export const Sidebar: React.FC<SidebarProps> = ({
-  currentScreen,
-  onNavigate,
-  onOpenPro,
-  onLogout,
-  onDownloadProjectZip,
-  className = '',
-  onCloseMobileDrawer,
-  isAdmin = false
-}) => {
-  const navItems = [
-    { id: 'chat' as ScreenType, label: 'Chat', icon: MessageSquare },
-  ];
-
-  const handleSelect = (id: ScreenType) => {
-    onNavigate(id);
-    if (onCloseMobileDrawer) onCloseMobileDrawer();
-  };
-
+import { ChatSession, ScreenType } from '../types';
+interface SidebarProps { currentScreen: ScreenType; currentSessionId: string; sessions: ChatSession[]; onNavigate: (screen: ScreenType) => void; onNewChat: () => void; onSelectSession: (session: ChatSession) => void; onCloseMobileDrawer?: () => void; className?: string; }
+export const Sidebar: React.FC<SidebarProps> = ({ currentScreen, currentSessionId, sessions, onNavigate, onNewChat, onSelectSession, onCloseMobileDrawer, className = '' }) => {
+  const close = () => onCloseMobileDrawer?.();
+  const startNewChat = () => { onNewChat(); onNavigate('chat'); close(); };
   return (
-    <aside className={`w-64 flex-shrink-0 flex flex-col justify-between bg-[#07091e]/90 border-r border-purple-900/30 p-4 select-none ${className}`}>
-      {/* Brand Logo Header */}
-      <div>
-        <div className="pt-2 pb-6 px-2 border-b border-purple-900/20 mb-4">
-          <button
-            onClick={() => handleSelect('dashboard')}
-            className="flex items-center text-left w-full cursor-pointer hover:opacity-95 transition-opacity"
-          >
-            <SayAiLogo size="md" showSubtitle={true} />
-          </button>
-        </div>
-
-        {/* Navigation list */}
-        <nav className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentScreen === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleSelect(item.id)}
-                className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
-                  isActive
-                    ? 'bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 text-white shadow-[0_0_20px_rgba(147,51,234,0.4)] border border-purple-400/40 font-semibold'
-                    : 'text-slate-300 hover:text-white hover:bg-purple-950/30 hover:border hover:border-purple-800/30'
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-purple-300'}`} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-
-
-        </nav>
+    <aside className={`w-64 h-full min-h-0 flex-shrink-0 flex flex-col bg-[#080d17] text-slate-100 border-r border-white/[0.07] p-3 select-none ${className}`}>
+      <div className="flex items-center justify-between px-2 pt-2 pb-5"><button onClick={() => { onNavigate('chat'); close(); }} className="flex items-center text-left hover:opacity-90 transition-opacity" aria-label="SAY AI home"><SayAiLogo size="md" showSubtitle={false} /></button>{onCloseMobileDrawer && <button onClick={close} className="h-9 w-9 grid place-items-center rounded-lg text-slate-400 hover:text-white hover:bg-white/10" aria-label="Close history"><PanelLeftClose className="h-5 w-5" /></button>}</div>
+      <button onClick={startNewChat} className="w-full flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.055] hover:bg-white/[0.10] px-3 py-3 text-sm font-medium transition-colors"><Plus className="h-4 w-4" /><span>New chat</span></button>
+      <div className="mt-6 mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recent</div>
+      <div className="min-h-0 flex-1 overflow-y-auto space-y-1 pr-1">
+        {sessions.length === 0 ? <div className="px-3 py-4 text-xs leading-5 text-slate-500">Your conversations will appear here.</div> : sessions.slice(0, 60).map(session => {
+          const active = currentScreen === 'chat' && currentSessionId === session.id;
+          return <button key={session.id} onClick={() => { onSelectSession(session); onNavigate('chat'); close(); }} className={`w-full flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? 'bg-white/[0.12] text-white' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}`}><MessageSquare className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" /><span className="min-w-0 flex-1"><span className="block truncate text-[13px]">{session.title || 'New conversation'}</span><span className="mt-0.5 block truncate text-[11px] text-slate-500">{session.lastMessage || 'No messages yet'}</span></span></button>;
+        })}
       </div>
-
-      <div className="pt-4 text-center text-[11px] text-slate-500">Version 1.0.8</div>
+      <div className="mt-3 border-t border-white/[0.07] px-2 pt-3 text-[11px] text-slate-500">SAY AI</div>
     </aside>
   );
 };
