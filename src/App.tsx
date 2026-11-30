@@ -521,6 +521,10 @@ export default function App() {
             onNewChat={handleNewChat}
             isLoading={isChatLoading}
             userName={userProfile.name}
+            onGenerateImage={handleGenerateImage}
+            generatedImages={generatedImages}
+            isGeneratingImage={isGeneratingImage}
+            imageGenerationError={imageGenerationError}
           />
         );
       case 'image':
