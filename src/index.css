@@ -770,3 +770,50 @@ html, body, #root, .sayai-app, .sayai-app main,
 .sayai-chat [class*="border-fuchsia-"] { border-color:#555 !important; }
 .sayai-chat [class*="bg-purple-"], .sayai-chat [class*="bg-fuchsia-"],
 .sayai-chat [class*="bg-cyan-"], .sayai-chat [class*="bg-indigo-"] { background:#353535 !important; }
+
+
+/* SAY AI ultra-smooth chat polish: compositor-friendly motion, fast feedback, native scrolling */
+.sayai-chat .flex-1.min-h-0.overflow-y-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #555 transparent;
+}
+.sayai-chat .flex-1.min-h-0.overflow-y-auto > div {
+  animation: sayai-message-enter 220ms cubic-bezier(.2,.75,.25,1) both;
+}
+.sayai-chat form > div {
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.sayai-chat form button,
+.sayai-chat > div:first-child > button,
+.sayai-chat a {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+.sayai-chat button:active,
+.sayai-chat a:active {
+  transform: scale(.96);
+}
+.sayai-chat form input,
+.sayai-chat form textarea {
+  transition: color 140ms ease, opacity 140ms ease;
+}
+.sayai-chat .animate-bounce {
+  animation-duration: 850ms;
+}
+@keyframes sayai-message-enter {
+  from { opacity: 0; transform: translate3d(0, 7px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sayai-chat *,
+  .sayai-chat *::before,
+  .sayai-chat *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
