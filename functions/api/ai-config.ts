@@ -6,7 +6,7 @@ const corsHeaders:Record<string,string>={'Access-Control-Allow-Origin':'*','Acce
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...corsHeaders}});
 export async function onRequestOptions(){return new Response(null,{status:204,headers:corsHeaders});}
 const defaults:Config={mode:'brain',selectedProviderId:'gemini',providers:[
-{id:'gemini',name:'Google Gemini',type:'gemini',model:'gemini-2.5-flash',apiKey:'',enabled:false,baseUrl:'https://generativelanguage.googleapis.com'},
+{id:'gemini',name:'Google Gemini',type:'gemini',model:'gemini-3.8-flash',apiKey:'',enabled:false,baseUrl:'https://generativelanguage.googleapis.com'},
 {id:'openai',name:'OpenAI',type:'openai',model:'gpt-4o-mini',apiKey:'',enabled:false,baseUrl:'https://api.openai.com/v1'},
 {id:'grok',name:'Grok (xAI)',type:'openai-compatible',model:'grok-3-mini-fast',apiKey:'',enabled:false,baseUrl:'https://api.x.ai/v1'},
 {id:'groq',name:'Groq',type:'openai-compatible',model:'llama-3.3-70b-versatile',apiKey:'',enabled:false,baseUrl:'https://api.groq.com/openai/v1'},
@@ -69,7 +69,7 @@ let response:Response;
 if(p.type==='cohere'){
 response=await fetch('https://api.cohere.com/v2/chat',{method:'POST',headers:{Authorization:'Bearer '+p.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:p.model,messages:[{role:'user',content:'Reply with OK.'}]})});
 }else if(p.type==='gemini'){
-response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(p.model)+':generateContent?key='+encodeURIComponent(p.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with OK.'}]}]})});
+response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':p.apiKey},body:JSON.stringify({model:p.model,input:'Reply with OK.'})});
 }else if(p.type==='anthropic'){
 response=await fetch((p.baseUrl.endsWith('/')?p.baseUrl.slice(0,-1):p.baseUrl)+'/messages',{method:'POST',headers:{'x-api-key':p.apiKey,'anthropic-version':'2023-06-01','Content-Type':'application/json'},body:JSON.stringify({model:p.model,max_tokens:8,messages:[{role:'user',content:'Reply with OK.'}]})});
 }else{
