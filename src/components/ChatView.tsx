@@ -70,7 +70,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
     if (!start || !touch) return;
     const deltaX = touch.clientX - start.x;
     const deltaY = Math.abs(touch.clientY - start.y);
-    if (start.x <= 70 && deltaX >= 90 && deltaY <= 65) onNavigate('history');
+    // Accept a clear left-to-right swipe begun near the left side of the chat screen.
+    if (start.x <= 140 && deltaX >= 60 && deltaY <= Math.max(100, deltaX * 0.8)) onNavigate('history');
   };
 
   // Auto-scroll to latest message
@@ -215,7 +216,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   };
 
   return (
-    <div onTouchStart={handleChatTouchStart} onTouchEnd={handleChatTouchEnd} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[calc(100dvh-142px)] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
+    <div onTouchStartCapture={handleChatTouchStart} onTouchEndCapture={handleChatTouchEnd} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[calc(100dvh-142px)] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
       <div className="absolute top-3 left-0 z-30 flex h-12 w-full shrink-0 items-center justify-start px-2 pointer-events-none bg-transparent">
         <button
           type="button"
