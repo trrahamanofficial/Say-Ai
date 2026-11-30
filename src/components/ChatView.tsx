@@ -56,22 +56,40 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [imageMode, setImageMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; pointerId: number; horizontal: boolean } | null>(null);
 
-  const handleChatTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    const touch = event.touches[0];
-    if (touch) swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  const handleChatPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('input, textarea, button, a, [contenteditable="true"]')) return;
+    // Keep clear of Android's system-back edge zone while allowing a swipe from the left side.
+    if (event.clientX < 28 || event.clientX > window.innerWidth * 0.38) return;
+    swipeStartRef.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, horizontal: false };
   };
 
-  const handleChatTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+  const handleChatPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = Math.abs(event.clientY - start.y);
+    if (deltaX > 12 && deltaX > deltaY * 1.25) {
+      start.horizontal = true;
+      // Prevent horizontal page gestures only after the user's intent is clear.
+      event.preventDefault();
+    }
+  };
+
+  const handleChatPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = swipeStartRef.current;
     swipeStartRef.current = null;
-    const touch = event.changedTouches[0];
-    if (!start || !touch) return;
-    const deltaX = touch.clientX - start.x;
-    const deltaY = Math.abs(touch.clientY - start.y);
-    // Accept a clear left-to-right swipe begun near the left side of the chat screen.
-    if (start.x <= 140 && deltaX >= 60 && deltaY <= Math.max(100, deltaX * 0.8)) onNavigate('history');
+    if (!start || start.pointerId !== event.pointerId || !start.horizontal) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = Math.abs(event.clientY - start.y);
+    if (deltaX >= 72 && deltaY <= Math.max(64, deltaX * 0.65)) onNavigate('history');
+  };
+
+  const handleChatPointerCancel = () => {
+    swipeStartRef.current = null;
   };
 
   // Auto-scroll to latest message
@@ -216,7 +234,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   };
 
   return (
-    <div onTouchStartCapture={handleChatTouchStart} onTouchEndCapture={handleChatTouchEnd} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[calc(100dvh-142px)] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
+    <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: "pan-y" }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[calc(100dvh-142px)] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
       <div className="absolute top-3 left-0 z-30 flex h-12 w-full shrink-0 items-center justify-start px-2 pointer-events-none bg-transparent">
         <button
           type="button"
