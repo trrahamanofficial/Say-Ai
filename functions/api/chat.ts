@@ -15,13 +15,16 @@ const getText=(data:any):string=>{
  if(Array.isArray(data?.message?.content))return data.message.content.map((p:any)=>p.text||'').join('\n');
  return typeof data?.text==='string'?data.text:'';
 };
+function needsLiveSearch(message:string):boolean{
+ return /(\\b(current|currently|latest|today|tonight|now|live|recent|news|weather|price|prices|score|scores|schedule|election|release|version|update|updates|search|look up|find online|on the web|internet)\\b|আজ|এখন|বর্তমান|সাম্প্রতিক|লাইভ|খবর|আবহাওয়া|আবহাওয়া|দাম|মূল্য|স্কোর|সূচি|নির্বাচন|আপডেট|সার্চ|খুঁজে|ইন্টারনেটে|ওয়েবে|ওয়েবে)/i.test(message);
+}
 async function askProvider(provider:Provider,messages:Array<{role:string;content:any}>):Promise<string>{
  let upstream:Response;
  if(provider.type==='gemini'){
   const system=messages.find(m=>m.role==='system')?.content;
   const latestUserMessage=[...messages].reverse().find(m=>m.role==='user')?.content;
   const latestUserText=typeof latestUserMessage==='string'?latestUserMessage:(latestUserMessage?.text||'');
-  const needsGoogleSearch=/(\b(current|currently|latest|today|tonight|now|live|recent|news|weather|price|prices|score|scores|schedule|election|release|version|update|updates|search|look up|find online|on the web|internet)\b|আজ|এখন|বর্তমান|সাম্প্রতিক|লাইভ|খবর|আবহাওয়া|আবহাওয়া|দাম|মূল্য|স্কোর|সূচি|নির্বাচন|আপডেট|সার্চ|খুঁজে|ইন্টারনেটে|ওয়েবে|ওয়েবে)/i.test(latestUserText);
+  const needsGoogleSearch=needsLiveSearch(latestUserText);
   const input=messages.filter(m=>m.role!=='system').map(m=>{
    const value=typeof m.content==='string'?m.content:(m.content?.text||'');
    return (m.role==='assistant'?'Assistant: ':'User: ')+value;
@@ -52,8 +55,11 @@ async function askProvider(provider:Provider,messages:Array<{role:string;content
    .flatMap((block:any)=>Array.isArray(block.annotations)?block.annotations:[])
    .filter((annotation:any)=>annotation?.type==='url_citation'&&annotation.url)
    .map((annotation:any)=>({title:String(annotation.title||annotation.url),uri:String(annotation.url)}));
+  const searchCalls=steps.filter((step:any)=>step?.type==='google_search_call');
+  if(needsGoogleSearch&&!searchCalls.length)throw new Error('Live Search did not run. Google Search returned no search call; please retry later.');
   const unique=Array.from(new Map(annotations.map((item:any)=>[item.uri,item])).values()).slice(0,8);
   if(unique.length)reply+='\n\n**Sources:**\n'+unique.map((item:any)=>'- ['+item.title.replace(/\[/g,'(').replace(/\]/g,')')+']('+item.uri+')').join('\n');
+  if(needsGoogleSearch&&!unique.length)throw new Error('Live Search ran, but no verifiable source links were returned. No unverified answer was shown.');
   const searches=steps.filter((step:any)=>step?.type==='google_search_call').flatMap((step:any)=>step?.arguments?.queries||[]).map((q:any)=>String(q));
   const uniqueSearches=Array.from(new Set(searches)).slice(0,4);
   if(uniqueSearches.length)reply+='\n\n**Web searches:** '+uniqueSearches.join('; ');
@@ -126,14 +132,17 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
    : replyLanguage === 'English'
     ? '\n\nABSOLUTE OUTPUT LANGUAGE RULE FOR THIS TURN: The latest user message is English. Write the entire answer ONLY in natural English. Do not write Bengali script, do not translate the answer into Bengali, and do not add a second-language version. Keep only unavoidable proper nouns, URLs, code, and technical terms as-is. Ignore the language of conversation history.'
     : '\n\nABSOLUTE OUTPUT LANGUAGE RULE FOR THIS TURN: Detect the language of the latest user message and write the entire answer ONLY in that language and its normal writing system. Do not add translations or bilingual text. Ignore the language of conversation history. For Romanized input, identify the actual language rather than assuming it is English. Keep only unavoidable proper nouns, URLs, code, and technical terms as-is.';
-  const messages=[{role:'system',content:SAY_AI_SYSTEM_PROMPT+currentDateInstruction+turnLanguageInstruction},...history,{role:'user',content:userContent}];
+  const liveSearchRequested=needsLiveSearch(body.message);
+  const liveSearchInstruction=liveSearchRequested?'\\n\\nLIVE SEARCH REQUIRED: This is a current-information request. You MUST use the Google Search tool before answering. Never claim you lack internet access when the tool is available. Use only facts supported by search results and include genuine source URLs. If search or source citations are unavailable, return an explicit error instead of guessing.':'';
+  const messages=[{role:'system',content:SAY_AI_SYSTEM_PROMPT+currentDateInstruction+turnLanguageInstruction+liveSearchInstruction},...history,{role:'user',content:userContent}];
   let saved:SavedConfig|null=null;
   if(env.SAY_AI_CONFIG){try{saved=await env.SAY_AI_CONFIG.get<SavedConfig>('private-ai-brain-config','json');}catch{}}
   const active=(saved?.providers||[]).filter(p=>p.enabled&&p.apiKey&&p.model&&p.baseUrl);
   if(active.length){
    const selected=active.find(p=>p.id===saved?.selectedProviderId);
    const liveSearchProvider=active.find(p=>p.type==='gemini');
-   const ordered=[...new Map([...(liveSearchProvider?[liveSearchProvider]:[]),...(selected?[selected]:[]),...active].map(p=>[p.id,p])).values()];
+   if(liveSearchRequested&&!liveSearchProvider)return json({error:'Gemini must be enabled for Live Search. Enable Gemini in API Management.'},503);
+   const ordered=liveSearchRequested?[liveSearchProvider!]:[...new Map([...(liveSearchProvider?[liveSearchProvider]:[]),...(selected?[selected]:[]),...active].map(p=>[p.id,p])).values()];
    const failures:string[]=[];
    for(const provider of ordered){
     try{return json({success:true,reply:await askProvider(provider,messages),model:provider.model,provider:provider.name});}
