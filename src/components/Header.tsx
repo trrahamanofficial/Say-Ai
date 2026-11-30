@@ -48,41 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
 
-        {/* Mobile Right: Pro + Notifications + Avatar */}
-        <div className="flex items-center gap-2">
-          {/* Golden Pro Button matching Image 1/2/3/4 */}
-          <button
-            onClick={onOpenPro}
-            aria-label="Upgrade to Pro"
-            className="px-3 py-1 rounded-full bg-gradient-to-b from-amber-400 via-amber-500 to-yellow-600 text-black font-extrabold text-xs shadow-[0_0_12px_rgba(245,158,11,0.5)] active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
-          >
-            <span>👑</span>
-            <span>Pro</span>
-          </button>
-
-          {/* Notification Bell */}
-          <button
-            onClick={onOpenNotifications}
-            aria-label="Notifications"
-            className="relative p-1.5 rounded-xl text-slate-300 hover:text-white cursor-pointer"
-          >
-            <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {/* User Avatar */}
-          <button
-            onClick={() => onNavigate('profile')}
-            aria-label="User Profile"
-            className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center font-bold text-white text-xs border border-blue-400/40 cursor-pointer"
-          >
-            {(userName.trim()[0] || 'G').toUpperCase()}
-          </button>
-        </div>
+        {/* Extra dashboard options hidden; only menu and chat remain. */}
       </div>
     </header>
   );
