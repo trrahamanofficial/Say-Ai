@@ -685,11 +685,7 @@ export default function App() {
                 {/* Mobile Screen Content */}
                 <div className="min-h-[680px] max-h-[750px] overflow-y-auto rounded-[32px] bg-[#050614] p-1 flex flex-col justify-between">
                   {renderScreen()}
-                  <BottomNav
-                    currentScreen={currentScreen}
-                    onNavigate={setCurrentScreen}
-                    onOpenPro={() => setCurrentScreen('pro')}
-                  />
+                  
                 </div>
               </div>
             </div>
@@ -705,11 +701,7 @@ export default function App() {
       {/* Mobile Bottom Navigation (Visible on small screens) */}
       {!isMobileFrame && (
         <div className="block lg:hidden">
-          <BottomNav
-            currentScreen={currentScreen}
-            onNavigate={setCurrentScreen}
-            onOpenPro={() => setCurrentScreen('pro')}
-          />
+          
         </div>
       )}
 
