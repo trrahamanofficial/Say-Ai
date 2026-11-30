@@ -13,9 +13,11 @@ import {
   Check,
   RotateCcw,
   Bot,
-  Plus
+  Plus,
+  ImagePlus,
+  X
 } from 'lucide-react';
-import { ChatMessage, ScreenType } from '../types';
+import { ChatMessage, ScreenType, GeneratedImage } from '../types';
 
 type ChatAttachment = { name: string; mimeType: string; data: string };
 
@@ -26,6 +28,10 @@ interface ChatViewProps {
   onNewChat: () => void;
   isLoading: boolean;
   userName?: string;
+  onGenerateImage: (prompt: string, category: string) => Promise<void> | void;
+  generatedImages: GeneratedImage[];
+  isGeneratingImage: boolean;
+  imageGenerationError?: string;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
@@ -34,7 +40,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onSendMessage,
   onNewChat,
   isLoading,
-  userName = 'Guest User'
+  userName = 'Guest User',
+  onGenerateImage,
+  generatedImages,
+  isGeneratingImage,
+  imageGenerationError = ''
 }) => {
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -42,6 +52,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [selectedCopyId, setSelectedCopyId] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
+  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+  const [imageMode, setImageMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -59,6 +71,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     setAttachments([]);
     setAttachmentError('');
     await onSendMessage(msg, selectedFiles);
+    if (imageMode) { await onGenerateImage(msg, 'Realistic'); setImageMode(false); }
   };
 
   const readFileAsBase64 = (file: File) => new Promise<string>((resolve, reject) => {
@@ -280,6 +293,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
           );
         })}
 
+        {generatedImages.slice(0, 6).map(image => <div key={image.id} className="flex justify-start pl-10"><div className="max-w-[82%] rounded-2xl border border-purple-400/25 bg-[#101f32]/95 p-2"><img src={image.imageUrl} alt={image.prompt} className="max-h-[340px] w-full rounded-xl object-contain" /><div className="px-1 pt-2 text-xs text-slate-300">{image.prompt}</div><a href={image.imageUrl} download className="mt-2 inline-flex rounded-lg bg-purple-600/80 px-3 py-1.5 text-xs font-semibold text-white">Download photo</a></div></div>)}
+        {isGeneratingImage && <div className="ml-10 rounded-xl border border-purple-400/20 bg-[#101f32] px-3 py-2 text-xs text-purple-200">Creating your photo…</div>}
+        {imageGenerationError && <div className="ml-10 text-xs text-rose-300">{imageGenerationError}</div>}
+
         {/* Typing indicator */}
         {isLoading && (
           <div className="flex items-end gap-2.5 justify-start">
@@ -321,62 +338,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Composer Input Bar matching Image 4 & Image 1 left */}
       <form onSubmit={handleSend} className="pt-1 pb-[max(.5rem,env(safe-area-inset-bottom))] relative z-20">
         <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={handleFilesSelected} />
-        <div className="relative rounded-[1.35rem] bg-[#0b1a2a]/95 border border-cyan-300/20 p-1.5 flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,.22)] focus-within:border-cyan-300/55 focus-within:shadow-[0_0_18px_rgba(34,211,238,.12)] transition-all">
-          {/* Microphone button on left */}
-          <button
-            type="button"
-            onClick={toggleListening}
-            aria-label="Voice input"
-            className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all cursor-pointer ${
-              isListening
-                ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.8)] animate-pulse'
-                : 'bg-purple-950/60 hover:bg-purple-900/80 text-purple-300 hover:text-white border border-purple-700/30'
-            }`}
-          >
-            <Mic className="w-4 h-4" />
-          </button>
-
-          {/* Text input */}
-          <input
-            type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder={isListening ? 'Listening to your voice...' : 'Ask SAY AI anything...'}
-            disabled={isLoading}
-            className="flex-1 bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none px-1.5 py-1.5 text-[13px]"
-          />
-
-          {/* 1-Click ZIP Download button directly in chat box */}
-          <a
-            href="/SAY-AI-FULL-PROJECT.zip"
-            download="SAY-AI-FULL-PROJECT.zip"
-            title="Project download"
-            className="hidden"
-          >
-            <span className="text-base leading-none">📦</span>
-          </a>
-
-          {/* Choose photos or videos directly from the phone gallery */}
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            title="Attach photos or videos"
-            aria-label="Attach photos or videos"
-            className="p-2 text-slate-400 hover:text-cyan-300 transition-colors cursor-pointer"
-          >
-            <Paperclip className="w-4 h-4" />
-          </button>
-
-          {/* Send Button matching round violet gradient in Image 4 */}
-          <button
-            type="submit"
-            disabled={(!inputText.trim() && attachments.length === 0) || isLoading}
-            aria-label="Send message"
-            className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 disabled:hover:scale-100 flex items-center justify-center text-white shadow-[0_0_16px_rgba(168,85,247,0.6)] active:scale-95 transition-all cursor-pointer flex-shrink-0"
-          >
-            <Send className="w-4 h-4 ml-0.5" />
-          </button>
+        <div className="relative rounded-[1.45rem] bg-[#0b1a2a]/95 border border-cyan-300/20 p-2 flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,.22)] focus-within:border-cyan-300/55 transition-all">
+          <div className="relative flex-shrink-0">
+            <button type="button" onClick={() => setPlusMenuOpen(v => !v)} title="More options" aria-label="More options" className="w-10 h-10 rounded-full border border-purple-400/30 bg-purple-950/70 text-purple-200 flex items-center justify-center"><Plus className="w-5 h-5" /></button>
+            {plusMenuOpen && <div className="absolute bottom-12 left-0 z-40 w-52 rounded-2xl border border-purple-400/25 bg-[#101a31] p-2 shadow-2xl">
+              <button type="button" onClick={() => { setPlusMenuOpen(false); setImageMode(true); setInputText(v => v || 'Create a realistic photo of '); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-white hover:bg-purple-500/15"><ImagePlus className="h-5 w-5 text-fuchsia-300" /><span><b className="block">Create photo</b><small className="text-slate-400">Generate from your prompt</small></span></button>
+              <button type="button" onClick={() => { setPlusMenuOpen(false); fileInputRef.current?.click(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-white hover:bg-cyan-500/10"><Paperclip className="h-5 w-5 text-cyan-300" /><span><b className="block">Upload photo/video</b><small className="text-slate-400">Choose from gallery</small></span></button>
+            </div>}
+          </div>
+          <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder={imageMode ? 'Describe the photo you want…' : isListening ? 'Listening to your voice...' : 'Message SAY AI…'} disabled={isLoading} className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none px-1 py-2" />
+          <button type="button" onClick={toggleListening} aria-label="Voice input" className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${isListening ? 'bg-red-500 text-white animate-pulse' : 'text-slate-400 hover:text-cyan-300'}`}><Mic className="w-4 h-4" /></button>
+          <button type="submit" disabled={(!inputText.trim() && attachments.length === 0) || isLoading} aria-label="Send message" className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-indigo-600 disabled:opacity-40 flex items-center justify-center text-white shadow-[0_0_16px_rgba(168,85,247,0.6)] active:scale-95 flex-shrink-0"><Send className="w-4 h-4 ml-0.5" /></button>
         </div>
+        {imageMode && <div className="px-3 pt-2 text-xs text-fuchsia-200">✨ Photo generation mode is on <button type="button" onClick={() => setImageMode(false)} className="ml-2 underline text-slate-300">Cancel</button></div>}
         {(attachments.length > 0 || attachmentError) && (
           <div className="mt-2 flex flex-wrap items-center gap-2 px-2">
             {attachments.map((file, index) => (
