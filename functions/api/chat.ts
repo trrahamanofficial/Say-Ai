@@ -27,7 +27,12 @@ async function askProvider(provider:Provider,messages:Array<{role:string;content
    return {role:m.role==='assistant'?'model':'user',parts};
   });
   const system=messages.find(m=>m.role==='system')?.content;
-  upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(provider.model)+':generateContent?key='+encodeURIComponent(provider.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:system?{parts:[{text:system}]}:undefined,contents,tools:[{google_search:{}}]})});
+  const latestUserMessage=[...messages].reverse().find(m=>m.role==='user')?.content;
+  const latestUserText=typeof latestUserMessage==='string'?latestUserMessage:(latestUserMessage?.text||'');
+  const needsGoogleSearch=/(\\b(current|currently|latest|today|tonight|now|live|recent|news|weather|price|prices|score|scores|schedule|election|release|version|update|updates|search|look up|find online|on the web|internet)\\b|আজ|এখন|বর্তমান|সাম্প্রতিক|লাইভ|খবর|আবহাওয়া|আবহাওয়া|দাম|মূল্য|স্কোর|সূচি|নির্বাচন|আপডেট|সার্চ|খুঁজে|ইন্টারনেটে|ওয়েবে|ওয়েবে)/i.test(latestUserText);
+  const requestBody:any={systemInstruction:system?{parts:[{text:system}]}:undefined,contents};
+  if(needsGoogleSearch && provider.model==='gemini-2.5-flash') requestBody.tools=[{google_search:{}}];
+  upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(provider.model)+':generateContent?key='+encodeURIComponent(provider.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestBody)});
  }else if(provider.type==='cohere'){
   upstream=await fetch('https://api.cohere.com/v2/chat',{method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:provider.model,messages:messages.map(m=>({role:m.role==='assistant'?'assistant':m.role==='system'?'system':'user',content:typeof m.content==='string'?m.content:[{type:'text',text:m.content.text||''},...(m.content.attachments||[]).map((a:any)=>({type:'image_url',image_url:{url:'data:'+a.mimeType+';base64,'+a.data}}))]}))})});
  }else if(provider.type==='anthropic'){
