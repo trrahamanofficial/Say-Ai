@@ -18,48 +18,47 @@ const getText=(data:any):string=>{
 async function askProvider(provider:Provider,messages:Array<{role:string;content:any}>):Promise<string>{
  let upstream:Response;
  if(provider.type==='gemini'){
-  const contents=messages.filter(m=>m.role!=='system').map(m=>{
-   const value=m.content;
-   const parts=typeof value==='string'?[{text:value}]:[
-    {text:value.text||''},
-    ...(Array.isArray(value.attachments)?value.attachments.map((a:any)=>({inlineData:{mimeType:a.mimeType,data:a.data}})):[])
-   ];
-   return {role:m.role==='assistant'?'model':'user',parts};
-  });
   const system=messages.find(m=>m.role==='system')?.content;
   const latestUserMessage=[...messages].reverse().find(m=>m.role==='user')?.content;
   const latestUserText=typeof latestUserMessage==='string'?latestUserMessage:(latestUserMessage?.text||'');
   const needsGoogleSearch=/(\\b(current|currently|latest|today|tonight|now|live|recent|news|weather|price|prices|score|scores|schedule|election|release|version|update|updates|search|look up|find online|on the web|internet)\\b|আজ|এখন|বর্তমান|সাম্প্রতিক|লাইভ|খবর|আবহাওয়া|আবহাওয়া|দাম|মূল্য|স্কোর|সূচি|নির্বাচন|আপডেট|সার্চ|খুঁজে|ইন্টারনেটে|ওয়েবে|ওয়েবে)/i.test(latestUserText);
-  const requestBody:any={systemInstruction:system?{parts:[{text:system}]}:undefined,contents};
-  if(needsGoogleSearch && provider.model==='gemini-2.5-flash') requestBody.tools=[{google_search:{}}];
-  upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(provider.model)+':generateContent?key='+encodeURIComponent(provider.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestBody)});
+  const input=messages.filter(m=>m.role!=='system').map(m=>{
+   const value=typeof m.content==='string'?m.content:(m.content?.text||'');
+   return (m.role==='assistant'?'Assistant: ':'User: ')+value;
+  }).join('\\n\\n');
+  const requestBody:any={model:provider.model,input};
+  if(system)requestBody.system_instruction=system;
+  if(needsGoogleSearch)requestBody.tools=[{type:'google_search'}];
+  upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':provider.apiKey},body:JSON.stringify(requestBody)});
  }else if(provider.type==='cohere'){
   upstream=await fetch('https://api.cohere.com/v2/chat',{method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:provider.model,messages:messages.map(m=>({role:m.role==='assistant'?'assistant':m.role==='system'?'system':'user',content:typeof m.content==='string'?m.content:[{type:'text',text:m.content.text||''},...(m.content.attachments||[]).map((a:any)=>({type:'image_url',image_url:{url:'data:'+a.mimeType+';base64,'+a.data}}))]}))})});
  }else if(provider.type==='anthropic'){
   const system=messages.find(m=>m.role==='system')?.content;
-  upstream=await fetch(provider.baseUrl.replace(/\/$/,'')+'/messages',{method:'POST',headers:{'x-api-key':provider.apiKey,'anthropic-version':'2023-06-01','Content-Type':'application/json'},body:JSON.stringify({model:provider.model,max_tokens:2048,system,messages:messages.filter(m=>m.role!=='system').map(m=>({role:m.role==='assistant'?'assistant':'user',content:typeof m.content==='string'?m.content:[{type:'text',text:m.content.text||''},...(m.content.attachments||[]).map((a:any)=>({type:'image',source:{type:'base64',media_type:a.mimeType,data:a.data}}))]}))})});
+  upstream=await fetch(provider.baseUrl.replace(/\\/$/,'')+'/messages',{method:'POST',headers:{'x-api-key':provider.apiKey,'anthropic-version':'2023-06-01','Content-Type':'application/json'},body:JSON.stringify({model:provider.model,max_tokens:2048,system,messages:messages.filter(m=>m.role!=='system').map(m=>({role:m.role==='assistant'?'assistant':'user',content:typeof m.content==='string'?m.content:[{type:'text',text:m.content.text||''},...(m.content.attachments||[]).map((a:any)=>({type:'image',source:{type:'base64',media_type:a.mimeType,data:a.data}}))]}))})});
  }else{
   const openAIMessages=messages.map(m=>({role:m.role,content:typeof m.content==='string'?m.content:[{type:'text',text:m.content.text||''},...(m.content.attachments||[]).map((a:any)=>({type:'image_url',image_url:{url:'data:'+a.mimeType+';base64,'+a.data}}))]}));
-  upstream=await fetch(provider.baseUrl.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:provider.model,messages:openAIMessages,temperature:0.7})});
+  upstream=await fetch(provider.baseUrl.replace(/\\/$/,'')+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:provider.model,messages:openAIMessages,temperature:0.7})});
  }
  const data=await upstream.json() as any;
  if(!upstream.ok)throw new Error(data?.error?.message||data?.message||provider.name+' returned HTTP '+upstream.status);
- let reply=getText(data);
- if(!reply.trim())throw new Error(provider.name+' returned an empty response.');
- // Gemini Google Search grounding: show the web sources used in the answer.
+ let reply='';
  if(provider.type==='gemini'){
-  const candidates=data?.candidates||[];
-  const chunks=candidates.flatMap((candidate:any)=>candidate?.groundingMetadata?.groundingChunks||[]);
-  const sources=chunks.map((chunk:any)=>chunk?.web).filter((web:any)=>web?.uri)
-   .map((web:any)=>({title:String(web.title||web.uri),uri:String(web.uri)}));
-  const uniqueSources=Array.from(new Map(sources.map((source:any)=>[source.uri,source])).values()).slice(0,8);
-  if(uniqueSources.length){
-   reply+='\\n\\n**Sources:**\\n'+uniqueSources.map((source:any)=>'- ['+source.title.replace(/\\[/g,'(').replace(/\\]/g,')')+']('+source.uri+')').join('\\n');
-  }
-  const queries=candidates.flatMap((candidate:any)=>candidate?.groundingMetadata?.webSearchQueries||[]);
-  const uniqueQueries=Array.from(new Set(queries.map((query:any)=>String(query)))).slice(0,4);
-  if(uniqueQueries.length) reply+='\\n\\n**Web searches:** '+uniqueQueries.join('; ');
- }
+  const steps=Array.isArray(data?.steps)?data.steps:[];
+  const outputSteps=steps.filter((step:any)=>step?.type==='model_output');
+  reply=outputSteps.flatMap((step:any)=>Array.isArray(step.content)?step.content:[])
+   .filter((block:any)=>block?.type==='text'&&typeof block.text==='string')
+   .map((block:any)=>block.text).join('\\n');
+  const annotations=outputSteps.flatMap((step:any)=>Array.isArray(step.content)?step.content:[])
+   .flatMap((block:any)=>Array.isArray(block.annotations)?block.annotations:[])
+   .filter((annotation:any)=>annotation?.type==='url_citation'&&annotation.url)
+   .map((annotation:any)=>({title:String(annotation.title||annotation.url),uri:String(annotation.url)}));
+  const unique=Array.from(new Map(annotations.map((item:any)=>[item.uri,item])).values()).slice(0,8);
+  if(unique.length)reply+='\\n\\n**Sources:**\\n'+unique.map((item:any)=>'- ['+item.title.replace(/\\[/g,'(').replace(/\\]/g,')')+']('+item.uri+')').join('\\n');
+  const searches=steps.filter((step:any)=>step?.type==='google_search_call').flatMap((step:any)=>step?.arguments?.queries||[]).map((q:any)=>String(q));
+  const uniqueSearches=Array.from(new Set(searches)).slice(0,4);
+  if(uniqueSearches.length)reply+='\\n\\n**Web searches:** '+uniqueSearches.join('; ');
+ }else reply=getText(data);
+ if(!reply.trim())throw new Error(provider.name+' returned an empty response.');
  return reply;
 }
 function detectReplyLanguage(input: string): 'Bengali' | 'English' | 'Other' {
