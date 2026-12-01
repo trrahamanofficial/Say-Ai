@@ -38,6 +38,7 @@ import { X, Smartphone, Monitor } from 'lucide-react';
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenType>(() => { try { const saved=localStorage.getItem('sayai:last-screen'); const allowed:ScreenType[]=['dashboard','chat','image','voice','settings','history','video','api','profile','pro','admin']; return saved&&allowed.includes(saved as ScreenType)?saved as ScreenType:'dashboard'; } catch { return 'dashboard'; } });
   const [isMobileFrame, setIsMobileFrame] = useState(false);
+  useEffect(() => { if (currentScreen === 'history') setHistorySwipeProgress(1); else if (currentScreen === 'chat') setHistorySwipeProgress(0); setHistorySwipeDragging(false); }, [currentScreen]);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(2);
