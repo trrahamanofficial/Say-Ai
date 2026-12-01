@@ -258,8 +258,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   const handleChatPointerCancel = () => {
     swipeStartRef.current = null;
-    onSwipeFinish?.(false);
     onSwipeProgress?.(0);
+    onSwipeFinish?.(false);
   };
 
   const handleSend = async (e?: React.FormEvent) => {
