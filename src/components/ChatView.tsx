@@ -117,8 +117,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       deltaX >= requiredDistance &&
       deltaY <= Math.max(56, deltaX * 0.65);
 
-    const progress = Math.max(0, Math.min(1, deltaX / Math.max(1, window.innerWidth)));
-    if (isClearRightSwipe) {
+      if (isClearRightSwipe) {
       onSwipeFinish?.(true);
       if (!onSwipeFinish) onNavigate('history');
     } else {
@@ -134,8 +133,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   // Auto-scroll to latest message
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
-  }, [messages, isLoading]);
+    // Scroll only when the message count changes; toggling the typing indicator
+    // should not force another full scroll/layout pass.
+    const frame = window.requestAnimationFrame(() => {
+      const node = messagesEndRef.current;
+      const scroller = node?.parentElement;
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages.length]);
 
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
