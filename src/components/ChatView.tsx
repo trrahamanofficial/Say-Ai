@@ -20,6 +20,138 @@ import {
 } from 'lucide-react';
 import { ChatMessage, ScreenType, GeneratedImage } from '../types';
 
+
+
+const ChatMessageList = React.memo(({
+  messages, userName, generatedImages, isLoading, isGeneratingImage, imageGenerationError
+}: {
+  messages: ChatMessage[]; userName: string; generatedImages: GeneratedImage[];
+  isLoading: boolean; isGeneratingImage: boolean; imageGenerationError: string;
+}) => {
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const node = messagesEndRef.current;
+      const scroller = node?.parentElement;
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages.length]);
+
+  const handleCopy = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    window.setTimeout(() => setCopiedId(null), 1800);
+  };
+
+  return (
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 px-1 pt-[4.5rem] pb-3 pr-2 overscroll-contain">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 px-1 pt-[4.5rem] pb-3 pr-2 overscroll-contain">
+        {messages.map((msg) => {
+          const isUser = msg.sender === 'user';
+
+          return (
+            <div
+              key={msg.id}
+              className={`flex items-end gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
+            >
+              {/* Assistant avatar on left */}
+              {!isUser && (
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-cyan-400 p-[1.5px] flex-shrink-0 shadow-[0_0_10px_rgba(168,85,247,0.5)]">
+                  <div className="w-full h-full rounded-full bg-[#07091e] flex items-center justify-center text-xs font-bold text-white">
+                    <img src="/assets/say-ai-logo.svg" alt="SAY AI" className="w-6 h-6 object-contain" />
+                  </div>
+                </div>
+              )}
+
+              {/* Message Bubble */}
+              <div
+                onClick={() => setSelectedCopyId(prev => prev === msg.id ? null : msg.id)}
+                className={`min-w-[5.5rem] max-w-[82%] sm:max-w-md md:max-w-lg rounded-[1.5rem] px-4 py-3 sm:px-4 sm:py-3.5 text-[14px] leading-[1.6] shadow-md break-words cursor-pointer transition-shadow ${
+                  isUser
+                    ? 'bg-gradient-to-br from-sky-600 to-blue-700 text-white shadow-[0_5px_16px_rgba(14,165,233,0.16)]'
+                    : 'bg-[#101f32]/95 text-slate-100 border border-cyan-300/15 shadow-sm'
+                }`}
+              >
+                {/* Message body text */}
+                <div className="whitespace-pre-wrap space-y-1">
+                  {msg.text}
+                </div>
+                {isUser && Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {msg.attachments.map((name, index) => <span key={index} className="rounded-lg bg-black/20 px-2 py-1 text-[11px] text-white/85">📎 {name}</span>)}
+                  </div>
+                )}
+
+                {/* 1-Click Download Card inside chat bubble if message mentions ZIP or source */}
+                {!isUser && (msg.text.includes('SAY-AI-FULL-PROJECT.zip') || msg.text.includes('Download') || msg.id === 'msg-2') && (
+                  <div className="mt-3 p-2.5 rounded-xl bg-purple-950/80 border border-purple-400/40 shadow-inner flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xl">📦</span>
+                      <div className="truncate">
+                        <div className="font-bold text-white text-xs truncate">SAY-AI-FULL-PROJECT.zip</div>
+                        <div className="text-[10px] text-purple-300">Complete project source • 1-Click</div>
+                      </div>
+                    </div>
+                    <a
+                      href="/SAY-AI-FULL-PROJECT.zip"
+                      download="SAY-AI-FULL-PROJECT.zip"
+                      className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs flex-shrink-0 shadow-[0_0_10px_rgba(168,85,247,0.5)] active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Download</span>
+                    </a>
+                  </div>
+                )}
+
+                {/* Copy appears only after the message bubble is tapped */}
+                {selectedCopyId === msg.id && (
+                  <div className="mt-1 flex justify-end">
+                    <button
+                      onClick={(event) => { event.stopPropagation(); handleCopy(msg.id, msg.text); setSelectedCopyId(null); }}
+                      title="Copy message"
+                      aria-label="Copy message"
+                      className="rounded-full p-1.5 text-slate-300/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {copiedId === msg.id ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* User avatar on right */}
+              {isUser && (
+                <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-[0_0_8px_rgba(59,130,246,0.5)]" aria-label={userName}>{(userName.trim()[0] || 'G').toUpperCase()}</div>
+              )}
+            </div>
+          );
+        })}
+
+        {generatedImages.slice(0, 6).map(image => <div key={image.id} className="flex justify-start pl-10"><div className="max-w-[82%] rounded-2xl border border-purple-400/25 bg-[#101f32]/95 p-2"><img src={image.imageUrl} alt={image.prompt} className="max-h-[340px] w-full rounded-xl object-contain" /><div className="px-1 pt-2 text-xs text-slate-300">{image.prompt}</div><a href={image.imageUrl} download className="mt-2 inline-flex rounded-lg bg-purple-600/80 px-3 py-1.5 text-xs font-semibold text-white">Download photo</a></div></div>)}
+        {isGeneratingImage && <div className="ml-10 rounded-xl border border-purple-400/20 bg-[#101f32] px-3 py-2 text-xs text-purple-200">Creating your photo…</div>}
+        {imageGenerationError && <div className="ml-10 text-xs text-rose-300">{imageGenerationError}</div>}
+
+        {/* Typing indicator */}
+        {isLoading && (
+          <div className="flex items-end gap-2.5 justify-start">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-cyan-400 p-[1.5px] flex-shrink-0">
+              <div className="w-full h-full rounded-full bg-[#07091e] flex items-center justify-center">
+                <img src="/assets/say-ai-logo.svg" alt="SAY AI" className="w-6 h-6 object-contain" />
+              </div>
+            </div>
+            <div className="rounded-2xl rounded-bl-none p-3.5 bg-[#0f143a]/90 border border-purple-500/25 flex items-center gap-1.5 shadow-[0_0_15px_rgba(168,85,247,0.2)]">
+              <div className="w-2 h-2 rounded-full bg-purple-400 animate-bounce" />
+              <div className="w-2 h-2 rounded-full bg-fuchsia-400 animate-bounce [animation-delay:0.2s]" />
+              <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce [animation-delay:0.4s]" />
+              <span className="text-xs text-purple-200/80 ml-2">SAY AI is thinking...</span>
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+  );
+});
+
 type ChatAttachment = { name: string; mimeType: string; data: string };
 
 interface ChatViewProps {
@@ -130,18 +262,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
     onSwipeFinish?.(false);
     onSwipeProgress?.(0);
   };
-
-  // Auto-scroll to latest message
-  useEffect(() => {
-    // Scroll only when the message count changes; toggling the typing indicator
-    // should not force another full scroll/layout pass.
-    const frame = window.requestAnimationFrame(() => {
-      const node = messagesEndRef.current;
-      const scroller = node?.parentElement;
-      if (scroller) scroller.scrollTop = scroller.scrollHeight;
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [messages.length]);
 
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -274,12 +394,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
     }
   };
 
-  const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-
   return (
     <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[calc(100dvh-142px)] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
       <div className="absolute top-3 left-0 z-30 flex h-12 w-full shrink-0 items-center justify-start px-2 pointer-events-none bg-transparent">
@@ -303,110 +417,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </button>
       </div>
 
-      {/* Messages Scroll Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 px-1 pt-[4.5rem] pb-3 pr-2 overscroll-contain">
-        {messages.map((msg) => {
-          const isUser = msg.sender === 'user';
-
-          return (
-            <div
-              key={msg.id}
-              className={`flex items-end gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
-            >
-              {/* Assistant avatar on left */}
-              {!isUser && (
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-cyan-400 p-[1.5px] flex-shrink-0 shadow-[0_0_10px_rgba(168,85,247,0.5)]">
-                  <div className="w-full h-full rounded-full bg-[#07091e] flex items-center justify-center text-xs font-bold text-white">
-                    <img src="/assets/say-ai-logo.svg" alt="SAY AI" className="w-6 h-6 object-contain" />
-                  </div>
-                </div>
-              )}
-
-              {/* Message Bubble */}
-              <div
-                onClick={() => setSelectedCopyId(prev => prev === msg.id ? null : msg.id)}
-                className={`min-w-[5.5rem] max-w-[82%] sm:max-w-md md:max-w-lg rounded-[1.5rem] px-4 py-3 sm:px-4 sm:py-3.5 text-[14px] leading-[1.6] shadow-md break-words cursor-pointer transition-shadow ${
-                  isUser
-                    ? 'bg-gradient-to-br from-sky-600 to-blue-700 text-white shadow-[0_5px_16px_rgba(14,165,233,0.16)]'
-                    : 'bg-[#101f32]/95 text-slate-100 border border-cyan-300/15 shadow-sm'
-                }`}
-              >
-                {/* Message body text */}
-                <div className="whitespace-pre-wrap space-y-1">
-                  {msg.text}
-                </div>
-                {isUser && Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {msg.attachments.map((name, index) => <span key={index} className="rounded-lg bg-black/20 px-2 py-1 text-[11px] text-white/85">📎 {name}</span>)}
-                  </div>
-                )}
-
-                {/* 1-Click Download Card inside chat bubble if message mentions ZIP or source */}
-                {!isUser && (msg.text.includes('SAY-AI-FULL-PROJECT.zip') || msg.text.includes('Download') || msg.id === 'msg-2') && (
-                  <div className="mt-3 p-2.5 rounded-xl bg-purple-950/80 border border-purple-400/40 shadow-inner flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xl">📦</span>
-                      <div className="truncate">
-                        <div className="font-bold text-white text-xs truncate">SAY-AI-FULL-PROJECT.zip</div>
-                        <div className="text-[10px] text-purple-300">Complete project source • 1-Click</div>
-                      </div>
-                    </div>
-                    <a
-                      href="/SAY-AI-FULL-PROJECT.zip"
-                      download="SAY-AI-FULL-PROJECT.zip"
-                      className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs flex-shrink-0 shadow-[0_0_10px_rgba(168,85,247,0.5)] active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Download</span>
-                    </a>
-                  </div>
-                )}
-
-                {/* Copy appears only after the message bubble is tapped */}
-                {selectedCopyId === msg.id && (
-                  <div className="mt-1 flex justify-end">
-                    <button
-                      onClick={(event) => { event.stopPropagation(); handleCopy(msg.id, msg.text); setSelectedCopyId(null); }}
-                      title="Copy message"
-                      aria-label="Copy message"
-                      className="rounded-full p-1.5 text-slate-300/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-                    >
-                      {copiedId === msg.id ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* User avatar on right */}
-              {isUser && (
-                <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-[0_0_8px_rgba(59,130,246,0.5)]" aria-label={userName}>{(userName.trim()[0] || 'G').toUpperCase()}</div>
-              )}
-            </div>
-          );
-        })}
-
-        {generatedImages.slice(0, 6).map(image => <div key={image.id} className="flex justify-start pl-10"><div className="max-w-[82%] rounded-2xl border border-purple-400/25 bg-[#101f32]/95 p-2"><img src={image.imageUrl} alt={image.prompt} className="max-h-[340px] w-full rounded-xl object-contain" /><div className="px-1 pt-2 text-xs text-slate-300">{image.prompt}</div><a href={image.imageUrl} download className="mt-2 inline-flex rounded-lg bg-purple-600/80 px-3 py-1.5 text-xs font-semibold text-white">Download photo</a></div></div>)}
-        {isGeneratingImage && <div className="ml-10 rounded-xl border border-purple-400/20 bg-[#101f32] px-3 py-2 text-xs text-purple-200">Creating your photo…</div>}
-        {imageGenerationError && <div className="ml-10 text-xs text-rose-300">{imageGenerationError}</div>}
-
-        {/* Typing indicator */}
-        {isLoading && (
-          <div className="flex items-end gap-2.5 justify-start">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-cyan-400 p-[1.5px] flex-shrink-0">
-              <div className="w-full h-full rounded-full bg-[#07091e] flex items-center justify-center">
-                <img src="/assets/say-ai-logo.svg" alt="SAY AI" className="w-6 h-6 object-contain" />
-              </div>
-            </div>
-            <div className="rounded-2xl rounded-bl-none p-3.5 bg-[#0f143a]/90 border border-purple-500/25 flex items-center gap-1.5 shadow-[0_0_15px_rgba(168,85,247,0.2)]">
-              <div className="w-2 h-2 rounded-full bg-purple-400 animate-bounce" />
-              <div className="w-2 h-2 rounded-full bg-fuchsia-400 animate-bounce [animation-delay:0.2s]" />
-              <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce [animation-delay:0.4s]" />
-              <span className="text-xs text-purple-200/80 ml-2">SAY AI is thinking...</span>
-            </div>
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
+      <ChatMessageList
+        messages={messages}
+        userName={userName}
+        generatedImages={generatedImages}
+        isLoading={isLoading}
+        isGeneratingImage={isGeneratingImage}
+        imageGenerationError={imageGenerationError}
+      />
 
       {/* 1-Click ZIP Download Bar directly above chat box */}
       <div className="hidden">
