@@ -19,10 +19,11 @@ export async function onRequestPost({request,env}:{request:Request;env:Env}):Pro
    return json({success:true,imageUrl:'data:image/jpeg;base64,'+result.image,provider:'Cloudflare Workers AI · FLUX.1 schnell'});
   }
   if(provider.type==='stability'){
-   const form=new FormData();form.set('prompt',prompt);form.set('output_format','png');
+   const form=new FormData();form.set('prompt',prompt);form.set('model',provider.model||'stable-image-core');form.set('output_format','png');
    const response=await fetch(provider.baseUrl.replace(/\/$/,''),{method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,Accept:'image/*'},body:form});
    if(!response.ok){const message=await response.text();return json({error:'Stability AI: '+message.slice(0,500)},502);}
-   const blob=await response.blob();return json({success:true,imageUrl:await dataUrl(blob),provider:provider.name});
+   const blob=await response.blob();if(!blob.type.startsWith('image/'))return json({error:'Stability AI did not return an image.'},502);
+   return json({success:true,imageUrl:await dataUrl(blob),provider:provider.name});
   }
   if(provider.type==='huggingface'){
    const endpoint=provider.baseUrl.replace(/\/$/,'')+'/'+provider.model;
@@ -37,9 +38,11 @@ export async function onRequestPost({request,env}:{request:Request;env:Env}):Pro
    const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json','Prefer':'wait=60'},body:JSON.stringify({input:{prompt}})});
    const data=await response.json() as any;
    if(!response.ok)return json({error:data?.detail||data?.error||'Replicate returned HTTP '+response.status},502);
-   const output=Array.isArray(data.output)?data.output[0]:data.output;
-   if(typeof output==='string'&&/^https:\/\//.test(output))return json({success:true,imageUrl:output,provider:provider.name});
-   return json({error:'Replicate accepted the image request but it is still processing. Please retry in a moment.'},504);
+   const output=Array.isArray(data.output)?data.output.find((item:any)=>typeof item==='string'):data.output;
+   if(data.status==='succeeded'&&typeof output==='string'&&/^https:\/\//.test(output))return json({success:true,imageUrl:output,provider:provider.name});
+   if(data.status==='failed'||data.status==='canceled')return json({error:data.error||'Image generation failed at the provider.'},502);
+   if(!data.id)return json({error:'Replicate did not return an image job ID.'},502);
+   return json({success:true,pending:true,predictionId:data.id,provider:provider.name},202);
   }
   return json({error:'Unsupported Image AI provider type: '+provider.type+'. Use Hugging Face, Stability AI, or Replicate.'},400);
  }catch(error){return json({error:error instanceof Error?error.message:'Image generation failed unexpectedly.'},500);}
