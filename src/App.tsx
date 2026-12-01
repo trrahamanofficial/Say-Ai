@@ -646,6 +646,7 @@ export default function App() {
         <div className="sayai-swipe-panel">
           <HistoryView
             onNavigate={setCurrentScreen}
+            isAdmin={profileRoleReady && isAuthenticated && userProfile.role === 'admin'}
             sessions={sessions}
             onSelectSession={handleOpenSession}
             onDeleteSession={(id) => {
