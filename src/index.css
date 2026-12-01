@@ -817,3 +817,32 @@ html, body, #root, .sayai-app, .sayai-app main,
     transition-duration: .01ms !important;
   }
 }
+
+
+/* SAY AI private admin — monochrome control center */
+.sayai-admin{color:#f5f5f5;background:#0d0d0d}
+.sayai-admin .admin-hero,.sayai-admin .admin-panel,.sayai-admin .admin-stat,.sayai-admin .admin-tabs{background:#171717;border:1px solid #303030;box-shadow:0 12px 34px rgba(0,0,0,.18)}
+.sayai-admin .admin-hero{background:linear-gradient(135deg,#1d1d1d,#101010 68%,#242424);border-color:#3a3a3a}
+.sayai-admin .admin-mark{width:52px;height:52px;display:grid;place-items:center;border-radius:17px;background:#303030;border:1px solid #505050;color:#fff;flex-shrink:0}
+.sayai-admin .admin-muted{color:#a3a3a3}
+.sayai-admin .admin-strong{color:#fff}
+.sayai-admin .admin-pill,.sayai-admin .admin-count{display:inline-flex;align-items:center;border:1px solid #484848;background:#252525;color:#dedede;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:700}
+.sayai-admin .admin-tabs{width:max-content;max-width:100%;background:#141414}
+.sayai-admin .admin-tabs button{color:#a3a3a3}
+.sayai-admin .admin-tabs button.is-active{background:#eee;color:#111}
+.sayai-admin .admin-count{background:rgba(0,0,0,.12);border-color:rgba(128,128,128,.35);color:inherit;padding:2px 7px}
+.sayai-admin .admin-stat{background:linear-gradient(145deg,#1c1c1c,#141414)}
+.sayai-admin .admin-stat-icon,.sayai-admin .admin-action-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#292929;border:1px solid #414141;color:#e5e5e5}
+.sayai-admin .admin-health-row{border-color:#333}
+.sayai-admin .admin-ok{color:#d4d4d4}
+.sayai-admin .admin-warning{color:#f0c674}
+.sayai-admin .admin-dot{width:7px;height:7px;border-radius:50%;background:#d4d4d4;box-shadow:0 0 8px #999}
+.sayai-admin .admin-secondary,.sayai-admin .admin-action{border:1px solid #3c3c3c;background:#222;color:#eee;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.sayai-admin .admin-secondary:hover,.sayai-admin .admin-action:hover{background:#303030;border-color:#666}
+.sayai-admin .admin-action:active,.sayai-admin .admin-secondary:active{transform:scale(.985)}
+.sayai-admin .admin-table-head{background:#222;color:#aaa;border-bottom:1px solid #3a3a3a}
+.sayai-admin .admin-table-row{border-bottom:1px solid #303030;color:#eee}
+.sayai-admin .admin-table-row:hover{background:#202020}
+.sayai-admin .admin-alert{background:#29251c;border:1px solid #625331;color:#f1dca7}
+@media(max-width:640px){.sayai-admin .admin-hero{padding:18px}.sayai-admin .admin-tabs{width:100%;justify-content:space-between}.sayai-admin .admin-tabs button{padding:10px 12px}.sayai-admin .admin-stat{padding:13px}}
+@media(prefers-reduced-motion:reduce){.sayai-admin *{transition:none!important;animation:none!important}}
