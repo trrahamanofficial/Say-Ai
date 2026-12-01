@@ -39,7 +39,7 @@ const ChatMessageList = React.memo(({
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [messages.length]);
+  }, [messages]);
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
