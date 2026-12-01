@@ -941,7 +941,8 @@ html, body, #root, .sayai-app, .sayai-app main,
   overflow: hidden;
   contain: layout paint;
 }
-.sayai-swipe-track {
+ .sayai-swipe-track {
+  transition: transform 240ms cubic-bezier(.22,.75,.25,1);
   display: flex;
   flex: 0 0 200%;
   width: 200%;
@@ -970,3 +971,5 @@ html, body, #root, .sayai-app, .sayai-app main,
 @media (prefers-reduced-motion: reduce) {
   .sayai-swipe-track { transition: none !important; }
 }
+
+.sayai-history { animation: none !important; will-change: auto !important; }
