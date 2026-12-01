@@ -15,7 +15,8 @@ import {
   Bot,
   Plus,
   ImagePlus,
-  X
+  X,
+  History
 } from 'lucide-react';
 import { ChatMessage, ScreenType, GeneratedImage } from '../types';
 
@@ -63,7 +64,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, button, a, [contenteditable="true"]')) return;
     // Leave the first few pixels to Android's system navigation gesture.
-    if (event.clientX < 24 || event.clientX > window.innerWidth * 0.42) return;
+    if (event.clientX < 24 || event.clientX > Math.min(120, window.innerWidth * 0.25)) return;
     swipeStartRef.current = {
       x: event.clientX,
       y: event.clientY,
@@ -103,7 +104,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     const deltaY = Math.abs(event.clientY - start.y);
     const isClearRightSwipe =
       start.horizontal &&
-      deltaX >= 58 &&
+      deltaX >= 64 &&
       deltaY <= Math.max(72, deltaX * 0.7);
 
     if (isClearRightSwipe) onNavigate('history');
@@ -184,6 +185,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     try {
       const added: ChatAttachment[] = [];
       for (const file of files) {
+        if (added.length >= 5) throw new Error('You can attach up to 5 files at a time.');
         if (file.type.startsWith('image/')) {
           if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' is larger than 10 MB.');
           added.push({ name: file.name, mimeType: file.type || 'image/jpeg', data: await readFileAsBase64(file) });
@@ -255,7 +257,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   };
 
   return (
-    <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: "pan-y" }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[calc(100dvh-142px)] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
+    <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[calc(100dvh-142px)] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
       <div className="absolute top-3 left-0 z-30 flex h-12 w-full shrink-0 items-center justify-start px-2 pointer-events-none bg-transparent">
         <button
           type="button"
@@ -265,6 +267,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
           title="New chat"
         >
           <Plus className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('history')}
+          className="pointer-events-auto ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#242424]/95 text-white shadow-sm hover:bg-[#333333] active:scale-95 transition-all"
+          aria-label="Open chat history"
+          title="Chat history"
+        >
+          <History className="h-5 w-5" />
         </button>
       </div>
 
