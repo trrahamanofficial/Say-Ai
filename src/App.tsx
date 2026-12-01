@@ -38,7 +38,6 @@ import { X, Smartphone, Monitor } from 'lucide-react';
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenType>(() => { try { const saved=localStorage.getItem('sayai:last-screen'); const allowed:ScreenType[]=['dashboard','chat','image','voice','settings','history','video','api','profile','pro','admin']; return saved&&allowed.includes(saved as ScreenType)?saved as ScreenType:'dashboard'; } catch { return 'dashboard'; } });
   const [isMobileFrame, setIsMobileFrame] = useState(false);
-  useEffect(() => { if (currentScreen === 'history') setHistorySwipeProgress(1); else if (currentScreen === 'chat') setHistorySwipeProgress(0); setHistorySwipeDragging(false); }, [currentScreen]);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(2);
@@ -54,6 +53,7 @@ export default function App() {
 
   // Start as a guest. Privileged access is granted only from the signed-in profile row.
   const [authReady, setAuthReady] = useState(false);
+  const [profileRoleReady, setProfileRoleReady] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [guestMode, setGuestMode] = useState(false);
@@ -88,43 +88,75 @@ export default function App() {
     try { localStorage.setItem('sayai:appearance', JSON.stringify({ theme, brightness })); } catch {}
   }, [userProfile.appearance.theme, userProfile.appearance.brightness]);
 
-  // Resolve the real Supabase session and role. Fail closed if the profile cannot be read.
+  // Restore the Supabase session immediately; resolve the admin role in the background
+  // so a slow profiles query never blocks the customer's first screen.
   useEffect(() => {
-    if (!supabase) { setAuthReady(true); return; }
+    if (!supabase) {
+      setAuthReady(true);
+      setProfileRoleReady(true);
+      return;
+    }
     let alive = true;
+    let roleRequest = 0;
     const applySession = async (session: any) => {
       if (!alive) return;
       setStorageReady(false);
       if (!session?.user) {
+        roleRequest += 1;
         setIsAuthenticated(false);
         setAuthToken('');
         setGuestMode(false);
         setUserProfile(prev => ({ ...prev, id: 'guest', name: 'Guest User', email: '', role: 'user' }));
         setAuthReady(true);
+        setProfileRoleReady(true);
         return;
       }
-      setAuthReady(false);
+
+      const user = session.user;
+      const requestId = ++roleRequest;
+      const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'SAY AI User';
+
+      // Do not wait for the network role lookup before rendering the app.
       setIsAuthenticated(true);
       setAuthToken(session.access_token || '');
       setGuestMode(false);
-      const user = session.user;
+      setProfileRoleReady(false);
+      setUserProfile(prev => ({ ...prev, id: user.id, name: displayName, email: user.email || '', role: prev.id === user.id ? prev.role : 'user' }));
+      setAuthReady(true);
+
       let role: 'user' | 'admin' = 'user';
       try {
-        const { data, error } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-        if (!error && data?.role === 'admin') role = 'admin';
-      } catch { role = 'user'; }
-      if (!alive) return;
-      const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'SAY AI User';
-      setUserProfile(prev => ({ ...prev, id: user.id, name: displayName, email: user.email || '', role }));
-      setAuthReady(true);
+        const profileRequest = supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+        const result = await Promise.race([
+          profileRequest,
+          new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('Profile role lookup timed out')), 3500))
+        ]);
+        if (!result.error && result.data?.role === 'admin') role = 'admin';
+      } catch {
+        role = 'user';
+      }
+      if (!alive || requestId !== roleRequest) return;
+      setUserProfile(prev => prev.id === user.id ? { ...prev, role } : prev);
+      setProfileRoleReady(true);
     };
-    supabase.auth.getSession().then(({ data }) => applySession(data.session));
+
+    supabase.auth.getSession()
+      .then(({ data }) => { void applySession(data.session); })
+      .catch(() => {
+        if (alive) {
+          setAuthReady(true);
+          setProfileRoleReady(true);
+        }
+      });
+
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      // Do not await profile/database work inside Supabase's auth callback; doing so
-      // can hold its internal lock and leave OAuth sign-in stuck on the login screen.
-      setTimeout(() => { void applySession(session); }, 0);
+      // Keep network work outside Supabase's auth callback to avoid holding its auth lock.
+      window.setTimeout(() => { void applySession(session); }, 0);
     });
-    return () => { alive = false; listener.subscription.unsubscribe(); };
+    return () => {
+      alive = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   // Keep real signed-in users' last-seen timestamps fresh for the live admin dashboard.
@@ -145,8 +177,8 @@ export default function App() {
   }, [isAuthenticated, authToken, userProfile.id]);
 
   useEffect(() => {
-    if (currentScreen === 'admin' && (!isAuthenticated || userProfile.role !== 'admin')) setCurrentScreen('dashboard');
-  }, [currentScreen, isAuthenticated, userProfile.role]);
+    if (currentScreen === 'admin' && profileRoleReady && (!isAuthenticated || userProfile.role !== 'admin')) setCurrentScreen('dashboard');
+  }, [currentScreen, isAuthenticated, profileRoleReady, userProfile.role]);
 
   // Load the administrator's provider settings from the private Cloudflare KV store.
   useEffect(() => {
@@ -679,7 +711,7 @@ export default function App() {
           />
         );
       case 'admin':
-        if (!isAuthenticated || userProfile.role !== 'admin') return null;
+        if (!isAuthenticated || !profileRoleReady || userProfile.role !== 'admin') return null;
         return (
           <AdminView
             onNavigate={setCurrentScreen}
