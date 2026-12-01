@@ -46,7 +46,6 @@ const ChatMessageList = React.memo(({
 
   return (
       <div className="flex-1 min-h-0 overflow-y-auto space-y-3 px-1 pt-[4.5rem] pb-3 pr-2 overscroll-contain">
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 px-1 pt-[4.5rem] pb-3 pr-2 overscroll-contain">
         {messages.map((msg) => {
           const isUser = msg.sender === 'user';
 
