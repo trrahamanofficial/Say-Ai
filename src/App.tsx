@@ -211,45 +211,25 @@ export default function App() {
 
   // System diagnostic state
   const [systemHealth, setSystemHealth] = useState<SystemHealth>({
-    backend: true,
-    edge: true,
-    database: true,
-    activeApis: 10,
-    latencyMs: 28,
-    uptime: '99.99%',
-    environment: 'development'
+    backend: false,
+    edge: false,
+    database: false,
+    activeApis: 0,
+    latencyMs: 0,
+    uptime: 'Not measured',
+    environment: 'cloudflare-pages'
   });
 
   // A fresh native-app launch starts a new chat; previous chats remain in History.
   // The web app continues restoring the last open conversation after a browser refresh.
-  const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    if (Capacitor.isNativePlatform()) return [];
-    try {
-      const saved = localStorage.getItem('sayai:messages');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed as ChatMessage[];
-      }
-    } catch {}
-    return [];
-  });
+  // Account-scoped history is restored once auth has resolved below.
+  // Avoid parsing the legacy unscoped transcript during the first render.
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   // Restore the user's actual history without inserting placeholder conversations.
-  const [sessions, setSessions] = useState<ChatSession[]>(() => {
-    try {
-      const saved = localStorage.getItem('sayai:sessions');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed as ChatSession[];
-      }
-    } catch {}
-    return [];
-  });
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
 
-  const [currentSessionId, setCurrentSessionId] = useState<string>(() => {
-    if (Capacitor.isNativePlatform()) return `ses-${Date.now()}`;
-    try { return localStorage.getItem('sayai:active-session') || `ses-${Date.now()}`; } catch { return `ses-${Date.now()}`; }
-  });
+  const [currentSessionId, setCurrentSessionId] = useState<string>(() => `ses-${Date.now()}`);
 
   const [providers, setProviders] = useState<AIProviderConfig[]>([
     {
@@ -321,24 +301,39 @@ export default function App() {
   // User generated images
   const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
 
-  // Periodically query system health
+  // Measure the actual status request instead of showing hard-coded uptime/latency.
   useEffect(() => {
-    fetch(apiUrl('/api/system-status'))
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.backend) {
-          setSystemHealth((prev) => ({
-            ...prev,
-            backend: true,
-            edge: true,
-            activeApis: data.activeApis || prev.activeApis,
-            latencyMs: data.latencyMs || 28
-          }));
-        }
-      })
-      .catch(() => {
-        // Local fallback is running
+    let active = true;
+    const startedAt = performance.now();
+    Promise.all([
+      fetch(apiUrl('/api/system-status')).then(async response => {
+        if (!response.ok) throw new Error('System status request failed.');
+        return response.json();
+      }),
+      testSupabaseConnection()
+    ]).then(([data, databaseStatus]) => {
+      if (!active) return;
+      setSystemHealth({
+        backend: data.backend === true,
+        edge: data.edge === true,
+        database: databaseStatus.status === 'connected',
+        activeApis: Number.isFinite(Number(data.activeApis)) ? Number(data.activeApis) : 0,
+        latencyMs: Math.round(performance.now() - startedAt),
+        uptime: 'Not provided by host',
+        environment: data.environment === 'cloudflare-pages' ? 'cloudflare-pages' : 'development'
       });
+    }).catch(() => {
+      if (!active) return;
+      setSystemHealth(prev => ({
+        ...prev,
+        backend: false,
+        edge: false,
+        database: false,
+        latencyMs: Math.round(performance.now() - startedAt),
+        uptime: 'Not measured'
+      }));
+    });
+    return () => { active = false; };
   }, []);
 
   // Restore chat data into an account-specific local store after authentication resolves.
@@ -347,11 +342,14 @@ export default function App() {
     setStorageReady(false);
     const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
     try {
-      const savedSessions = localStorage.getItem(`sayai:${scope}:sessions`);
-      const savedActive = localStorage.getItem(`sayai:${scope}:active-session`);
+      const savedSessions = localStorage.getItem(`sayai:${scope}:sessions`)
+        ?? (scope === 'guest' ? localStorage.getItem('sayai:sessions') : null);
+      const savedActive = localStorage.getItem(`sayai:${scope}:active-session`)
+        ?? (scope === 'guest' ? localStorage.getItem('sayai:active-session') : null);
       const activeId = savedActive || `ses-${Date.now()}`;
       const activeMessages = localStorage.getItem(`sayai:${scope}:session:${activeId}`)
-        || localStorage.getItem(`sayai:${scope}:messages`);
+        || localStorage.getItem(`sayai:${scope}:messages`)
+        || (scope === 'guest' ? localStorage.getItem('sayai:messages') : null);
       const parsedMessages = activeMessages ? JSON.parse(activeMessages) : [];
       const parsedSessions = savedSessions ? JSON.parse(savedSessions) : [];
       setMessages(Array.isArray(parsedMessages) ? parsedMessages : []);
@@ -476,15 +474,6 @@ export default function App() {
 
       setMessages((prev) => [...prev, aiMsg]);
 
-      // Update session title & preview
-      setSessions((prev) => {
-        const updated = [...prev];
-        if (updated.length > 0) {
-          updated[0].lastMessage = replyText.slice(0, 50) + '...';
-          updated[0].timeAgo = 'Just now';
-        }
-        return updated;
-      });
     } catch (error) {
       const fallbackAiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
