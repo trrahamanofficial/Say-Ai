@@ -33,6 +33,8 @@ interface ChatViewProps {
   generatedImages: GeneratedImage[];
   isGeneratingImage: boolean;
   imageGenerationError?: string;
+  onSwipeProgress?: (progress: number) => void;
+  onSwipeFinish?: (openHistory: boolean) => void;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
@@ -45,7 +47,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onGenerateImage,
   generatedImages,
   isGeneratingImage,
-  imageGenerationError = ''
+  imageGenerationError = '',
+  onSwipeProgress,
+  onSwipeFinish
 }) => {
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -94,7 +98,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
         // Pointer capture is optional; the root capture handlers remain available.
       }
     }
-    if (start.horizontal && event.cancelable) event.preventDefault();
+    if (start.horizontal) {
+      if (event.cancelable) event.preventDefault();
+      onSwipeProgress?.(Math.max(0, Math.min(1, deltaX / Math.max(1, window.innerWidth))));
+    }
   };
 
   const handleChatPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -110,11 +117,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
       deltaX >= requiredDistance &&
       deltaY <= Math.max(56, deltaX * 0.65);
 
-    if (isClearRightSwipe) onNavigate('history');
+    const progress = Math.max(0, Math.min(1, deltaX / Math.max(1, window.innerWidth)));
+    if (isClearRightSwipe) {
+      onSwipeFinish?.(true);
+      if (!onSwipeFinish) onNavigate('history');
+    } else {
+      onSwipeFinish?.(false);
+    }
+    onSwipeProgress?.(0);
   };
 
   const handleChatPointerCancel = () => {
     swipeStartRef.current = null;
+    onSwipeFinish?.(false);
+    onSwipeProgress?.(0);
   };
 
   // Auto-scroll to latest message
