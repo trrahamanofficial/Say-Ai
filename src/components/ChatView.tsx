@@ -394,7 +394,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   };
 
   return (
-    <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[100dvh] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-3 sm:pb-4">
+    <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[100dvh] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-0">
       <div className="absolute top-3 left-0 z-30 flex h-12 w-full shrink-0 items-center justify-start px-2 pointer-events-none bg-transparent">
         <button
           type="button"
@@ -455,7 +455,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       </div>
 
       {/* Composer Input Bar matching Image 4 & Image 1 left */}
-      <form onSubmit={handleSend} className="pt-1 pb-[max(.5rem,env(safe-area-inset-bottom))] relative z-20">
+      <form onSubmit={handleSend} className="pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] relative z-20">
         <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={handleFilesSelected} />
         <div className="relative rounded-[1.45rem] bg-[#0b1a2a]/95 border border-cyan-300/20 p-2 flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,.22)] focus-within:border-cyan-300/55 transition-all">
           <div className="relative flex-shrink-0">
