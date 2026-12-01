@@ -973,3 +973,46 @@ html, body, #root, .sayai-app, .sayai-app main,
 }
 
 .sayai-history { animation: none !important; will-change: auto !important; }
+
+
+/* One viewport and one vertical scroller per chat/history panel. */
+.sayai-app {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+.sayai-app > .flex-1.flex.overflow-hidden {
+  min-height: 0;
+}
+.sayai-app main.sayai-main-chat {
+  min-height: 0 !important;
+  overflow: hidden !important;
+  align-items: stretch !important;
+  padding-bottom: 0 !important;
+}
+.sayai-main-chat > .w-full.flex-1.flex.flex-col {
+  min-height: 0;
+  overflow: hidden;
+}
+.sayai-main-chat .sayai-swipe-viewport {
+  height: 100%;
+  min-height: 0;
+}
+.sayai-swipe-panel:has(.sayai-chat) {
+  overflow: hidden;
+}
+.sayai-swipe-panel:has(.sayai-chat) > .sayai-chat {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+@media (max-width: 639px) {
+  .sayai-app main.sayai-main-chat {
+    padding-bottom: calc(4.7rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+@media (min-width: 640px) {
+  .sayai-app main.sayai-main-chat {
+    padding-bottom: 0 !important;
+  }
+}
