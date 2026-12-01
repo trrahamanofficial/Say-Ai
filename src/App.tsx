@@ -502,6 +502,20 @@ export default function App() {
       setProviders(chat.map(p => ({ ...p, apiKey: '', apiKeyConfigured: Boolean(p.apiKey || p.apiKeyConfigured), status: p.status })));
       setImageProviders(images.map(p => ({ ...p, apiKey: '', apiKeyConfigured: Boolean(p.apiKey || p.apiKeyConfigured) })));
       setVideoProviders(videos.map(p => ({ ...p, apiKey: '', apiKeyConfigured: Boolean(p.apiKey || p.apiKeyConfigured) })));
+      if (supabase) {
+        const { error: auditError } = await supabase.rpc('say_ai_admin_log', {
+          p_action: 'API configuration updated',
+          p_details: {
+            chatProviders: chat.length,
+            imageProviders: images.length,
+            videoProviders: videos.length,
+            enabledChat: chat.filter(p => p.isEnabled).length,
+            enabledImage: images.filter(p => p.enabled).length,
+            enabledVideo: videos.filter(p => p.enabled).length
+          }
+        });
+        if (auditError) console.warn('API settings saved, but audit event could not be recorded:', auditError.message);
+      }
       setApiConfigMessage('Saved all API settings successfully.');
     } catch (error) {
       setApiConfigMessage(error instanceof Error ? error.message : 'Could not save API settings.');
