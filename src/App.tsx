@@ -375,7 +375,15 @@ export default function App() {
       try {
         localStorage.setItem(`sayai:${scope}:active-session`, currentSessionId);
         localStorage.setItem(`sayai:${scope}:session:${currentSessionId}`, JSON.stringify(messages.slice(-150)));
-        const compactSessions = sessions.slice(0, 60).map(({ messages: _messages, ...session }) => session);
+        const compactSessions = sessions.slice(0, 60).map(session => {
+          const hasSeparateBody = localStorage.getItem(`sayai:${scope}:session:${session.id}`) !== null;
+          if (hasSeparateBody || !Array.isArray(session.messages) || session.messages.length === 0) {
+            const { messages: _messages, ...metadata } = session;
+            return metadata;
+          }
+          // Preserve legacy history until that conversation is opened and migrated.
+          return session;
+        });
         localStorage.setItem(`sayai:${scope}:sessions`, JSON.stringify(compactSessions));
       } catch (error) {
         console.warn('Could not persist SAY AI chat history:', error);
@@ -690,8 +698,7 @@ export default function App() {
               if (currentSessionId === id) {
                 const nextSession = sessions.find(session => session.id !== id);
                 if (nextSession) {
-                  setCurrentSessionId(nextSession.id);
-                  setMessages(nextSession.messages || []);
+                  handleOpenSession(nextSession);
                 } else {
                   const freshId = `ses-${Date.now()}`;
                   setCurrentSessionId(freshId);
