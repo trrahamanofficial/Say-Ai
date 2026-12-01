@@ -14,9 +14,6 @@ import {
   UserProfile,
   SystemHealth
 } from './types';
-import { Header } from './components/Header';
-import { Sidebar } from './components/Sidebar';
-import { BottomNav } from './components/BottomNav';
 import { DashboardView } from './components/DashboardView';
 import { ChatView } from './components/ChatView';
 import { ImageGenView } from './components/ImageGenView';
@@ -37,7 +34,6 @@ import { X, Smartphone, Monitor } from 'lucide-react';
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenType>('chat');
   const [isMobileFrame, setIsMobileFrame] = useState(false);
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(2);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -794,26 +790,10 @@ export default function App() {
 
   return (
     <div className="sayai-app min-h-screen bg-[#07121b] text-white flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-100">
-      {/* Keep the full header on every screen except Chat. Chat has its own compact + control. */}
-      {currentScreen !== 'chat' && currentScreen !== 'history' && (
-        <Header
-          currentScreen={currentScreen}
-          onNavigate={setCurrentScreen}
-          isMobileFrame={isMobileFrame}
-          onToggleMobileFrame={() => setIsMobileFrame(!isMobileFrame)}
-          onOpenNotifications={() => setIsNotificationOpen(true)}
-          onOpenPro={() => setCurrentScreen('pro')}
-          onOpenMobileMenu={() => setIsMobileDrawerOpen(true)}
-          onDownloadProjectZip={handleDownloadProjectZip}
-          unreadCount={unreadNotifications}
-          userName={userProfile.name}
-        />
-      )}
-
       {/* Main Container Layout */}
       <div className="flex-1 flex overflow-hidden">
         {/* Center Canvas Area */}
-        <main className={`sayai-main flex-1 overflow-y-auto flex flex-col items-center justify-start pb-20 sm:pb-8 ${currentScreen === 'chat' || currentScreen === 'history' ? 'sayai-main-chat' : ''}`}>
+        <main className={`sayai-main flex-1 overflow-y-auto flex flex-col items-center justify-start pb-0 ${currentScreen === 'chat' || currentScreen === 'history' ? 'sayai-main-chat' : ''}`}>
           {isMobileFrame ? (
             /* Simulated Mobile Smartphone Frame matching Image 1, 2, 3, 4 */
             <div className="w-full max-w-sm sm:max-w-md my-4 px-2">
