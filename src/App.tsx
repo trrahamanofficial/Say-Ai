@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
   ScreenType,
@@ -625,6 +625,76 @@ export default function App() {
     setUserProfile((prev) => ({ ...prev, plan }));
   };
 
+  const historySwipeTrackRef = useRef<HTMLDivElement>(null);
+  const handleHistorySwipeProgress = (progress: number) => {
+    const track = historySwipeTrackRef.current;
+    if (!track) return;
+    track.style.transition = 'none';
+    track.style.transform = `translate3d(${-50 + Math.max(0, Math.min(1, progress)) * 50}%, 0, 0)`;
+  };
+  const handleHistorySwipeFinish = (openHistory: boolean) => {
+    const track = historySwipeTrackRef.current;
+    if (track) {
+      track.style.transition = 'transform 240ms cubic-bezier(.22,.75,.25,1)';
+      track.style.transform = openHistory ? 'translate3d(0,0,0)' : 'translate3d(-50%,0,0)';
+    }
+    setCurrentScreen(openHistory ? 'history' : 'chat');
+  };
+
+  useEffect(() => {
+    const track = historySwipeTrackRef.current;
+    if (!track || (currentScreen !== 'chat' && currentScreen !== 'history')) return;
+    track.style.transition = 'transform 240ms cubic-bezier(.22,.75,.25,1)';
+    track.style.transform = currentScreen === 'history' ? 'translate3d(0,0,0)' : 'translate3d(-50%,0,0)';
+  }, [currentScreen]);
+
+  const renderChatHistoryStage = () => (
+    <div className="sayai-swipe-viewport">
+      <div
+        ref={historySwipeTrackRef}
+        className="sayai-swipe-track"
+        style={{ transform: currentScreen === 'history' ? 'translate3d(0,0,0)' : 'translate3d(-50%,0,0)' }}
+      >
+        <div className="sayai-swipe-panel">
+          <HistoryView
+            onNavigate={setCurrentScreen}
+            sessions={sessions}
+            onSelectSession={handleOpenSession}
+            onDeleteSession={(id) => {
+              setSessions((prev) => prev.filter((session) => session.id !== id));
+              if (currentSessionId === id) {
+                const nextSession = sessions.find(session => session.id !== id);
+                if (nextSession) handleOpenSession(nextSession);
+                else {
+                  setCurrentSessionId(`ses-${Date.now()}`);
+                  setMessages([]);
+                }
+              }
+            }}
+            onSwipeProgress={handleHistorySwipeProgress}
+            onSwipeFinish={handleHistorySwipeFinish}
+          />
+        </div>
+        <div className="sayai-swipe-panel">
+          <ChatView
+            onNavigate={setCurrentScreen}
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            onNewChat={handleNewChat}
+            isLoading={isChatLoading}
+            userName={userProfile.name}
+            onGenerateImage={handleGenerateImage}
+            generatedImages={generatedImages}
+            isGeneratingImage={isGeneratingImage}
+            imageGenerationError={imageGenerationError}
+            onSwipeProgress={handleHistorySwipeProgress}
+            onSwipeFinish={handleHistorySwipeFinish}
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   // Render specific active screen component
   const renderScreen = () => {
     switch (currentScreen) {
@@ -642,20 +712,8 @@ export default function App() {
           />
         );
       case 'chat':
-        return (
-          <ChatView
-            onNavigate={setCurrentScreen}
-            messages={messages}
-            onSendMessage={handleSendMessage}
-            onNewChat={handleNewChat}
-            isLoading={isChatLoading}
-            userName={userProfile.name}
-            onGenerateImage={handleGenerateImage}
-            generatedImages={generatedImages}
-            isGeneratingImage={isGeneratingImage}
-            imageGenerationError={imageGenerationError}
-          />
-        );
+      case 'history':
+        return renderChatHistoryStage();
       case 'image':
         return (
           <ImageGenView
@@ -685,27 +743,6 @@ export default function App() {
             onLogout={handleLogout}
             userProfile={userProfile}
             onUpdateProfile={(updated) => setUserProfile((prev) => ({ ...prev, ...updated }))}
-          />
-        );
-      case 'history':
-        return (
-          <HistoryView
-            onNavigate={setCurrentScreen}
-            sessions={sessions}
-            onSelectSession={handleOpenSession}
-            onDeleteSession={(id) => {
-              setSessions((prev) => prev.filter((s) => s.id !== id));
-              if (currentSessionId === id) {
-                const nextSession = sessions.find(session => session.id !== id);
-                if (nextSession) {
-                  handleOpenSession(nextSession);
-                } else {
-                  const freshId = `ses-${Date.now()}`;
-                  setCurrentSessionId(freshId);
-                  setMessages([]);
-                }
-              }
-            }}
           />
         );
       case 'api':
