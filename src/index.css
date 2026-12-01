@@ -1016,3 +1016,10 @@ html, body, #root, .sayai-app, .sayai-app main,
     padding-bottom: 0 !important;
   }
 }
+
+
+/* Defer off-screen chat bubble painting on long mobile conversations. */
+.sayai-chat-message-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
+}
