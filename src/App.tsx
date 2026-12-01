@@ -422,13 +422,33 @@ export default function App() {
       const contentType = res.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) throw new Error('Image server did not return JSON. Please check the connection and try again.');
       const data = await res.json();
-      if (!res.ok || !data.imageUrl) throw new Error(data.error || 'Image generation provider is not configured.');
+      if (!res.ok) throw new Error(data.error || 'Image generation provider is not configured.');
+      let imageUrl = data.imageUrl as string | undefined;
+      if (data.pending && data.predictionId) {
+        let completed = false;
+        for (let attempt = 0; attempt < 90; attempt++) {
+          await new Promise(resolve => window.setTimeout(resolve, 4000));
+          const statusResponse = await fetch(apiUrl('/api/image-status?id=' + encodeURIComponent(data.predictionId)));
+          const statusData = await statusResponse.json();
+          if (!statusResponse.ok) throw new Error(statusData.error || 'Could not check image generation status.');
+          if (statusData.status === 'succeeded' && statusData.imageUrl) {
+            imageUrl = statusData.imageUrl;
+            completed = true;
+            break;
+          }
+          if (statusData.status === 'failed' || statusData.status === 'canceled') {
+            throw new Error(statusData.error || 'Image generation failed at the provider.');
+          }
+        }
+        if (!completed) throw new Error('Image generation is still processing. Please try again later.');
+      }
+      if (!imageUrl) throw new Error(data.error || 'The image provider did not return an image.');
 
       const newImg: GeneratedImage = {
         id: `img-${Date.now()}`,
         prompt,
         category,
-        imageUrl: data.imageUrl || '/assets/extracted/gen-butterfly.png',
+        imageUrl,
         createdAt: Date.now(),
         dimensions: '1024x1024'
       };
