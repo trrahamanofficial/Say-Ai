@@ -156,7 +156,7 @@ export default function App() {
       })
       .then(data => {
         if (!active) return;
-        setProviders((data.providers || []).map((p: any) => ({ ...p, isEnabled: Boolean(p.enabled), apiKey: '', status: p.apiKeyConfigured ? 'disconnected' : 'disconnected' })));
+        setProviders((data.providers || []).map((p: any) => ({ ...p, isEnabled: Boolean(p.enabled), isDefault: p.id === data.selectedProviderId, apiKey: '', status: 'disconnected' })));
         setImageProviders((data.imageProviders || []).map((p: any) => ({ ...p, enabled: Boolean(p.enabled), apiKey: '' })));
         setVideoProviders((data.videoProviders || []).map((p: any) => ({ ...p, enabled: Boolean(p.enabled), apiKey: '' })));
       })
@@ -450,7 +450,7 @@ export default function App() {
       const res = await fetch(apiUrl('/api/ai-config'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
-        body: JSON.stringify({ type: target.type, baseUrl: target.baseUrl, apiKey: target.apiKey, model: target.model })
+        body: JSON.stringify({ id: target.id, name: target.name, type: target.type, baseUrl: target.baseUrl, apiKey: target.apiKey, model: target.model })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Provider test failed.');
