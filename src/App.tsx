@@ -53,6 +53,7 @@ export default function App() {
 
   // Start as a guest. Privileged access is granted only from the signed-in profile row.
   const [authReady, setAuthReady] = useState(false);
+  const [storageReady, setStorageReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [guestMode, setGuestMode] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile>({
@@ -92,6 +93,7 @@ export default function App() {
     let alive = true;
     const applySession = async (session: any) => {
       if (!alive) return;
+      setStorageReady(false);
       if (!session?.user) {
         setIsAuthenticated(false);
         setAuthToken('');
@@ -100,6 +102,7 @@ export default function App() {
         setAuthReady(true);
         return;
       }
+      setAuthReady(false);
       setIsAuthenticated(true);
       setAuthToken(session.access_token || '');
       setGuestMode(false);
@@ -305,12 +308,40 @@ export default function App() {
       });
   }, []);
 
-  useEffect(() => { try { localStorage.setItem('sayai:last-screen', currentScreen); } catch {} }, [currentScreen]);
-  useEffect(() => { try { localStorage.setItem('sayai:active-session', currentSessionId); } catch {} }, [currentSessionId]);
-  useEffect(() => { try { localStorage.setItem('sayai:messages', JSON.stringify(messages.slice(-150))); } catch {} }, [messages]);
-  useEffect(() => { try { localStorage.setItem('sayai:sessions', JSON.stringify(sessions.slice(0, 60))); } catch {} }, [sessions]);
+  // Restore chat data into an account-specific local store after authentication resolves.
   useEffect(() => {
-    if (!messages.length) return;
+    if (!authReady) return;
+    setStorageReady(false);
+    const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
+    try {
+      const savedMessages = localStorage.getItem(`sayai:${scope}:messages`);
+      const savedSessions = localStorage.getItem(`sayai:${scope}:sessions`);
+      const savedActive = localStorage.getItem(`sayai:${scope}:active-session`);
+      const parsedMessages = savedMessages ? JSON.parse(savedMessages) : [];
+      const parsedSessions = savedSessions ? JSON.parse(savedSessions) : [];
+      setMessages(Array.isArray(parsedMessages) ? parsedMessages : []);
+      setSessions(Array.isArray(parsedSessions) ? parsedSessions : []);
+      setCurrentSessionId(savedActive || `ses-${Date.now()}`);
+    } catch {
+      setMessages([]);
+      setSessions([]);
+      setCurrentSessionId(`ses-${Date.now()}`);
+    }
+    setStorageReady(true);
+  }, [authReady, userProfile.id]);
+
+  useEffect(() => { try { localStorage.setItem('sayai:last-screen', currentScreen); } catch {} }, [currentScreen]);
+  useEffect(() => {
+    if (!storageReady || !authReady) return;
+    const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
+    try {
+      localStorage.setItem(`sayai:${scope}:active-session`, currentSessionId);
+      localStorage.setItem(`sayai:${scope}:messages`, JSON.stringify(messages.slice(-150)));
+      localStorage.setItem(`sayai:${scope}:sessions`, JSON.stringify(sessions.slice(0, 60)));
+    } catch {}
+  }, [storageReady, authReady, userProfile.id, currentSessionId, messages, sessions]);
+  useEffect(() => {
+    if (!storageReady || !authReady || !messages.length) return;
     setSessions(prev => {
       const index = prev.findIndex(session => session.id === currentSessionId);
       const latest = messages[messages.length - 1];
