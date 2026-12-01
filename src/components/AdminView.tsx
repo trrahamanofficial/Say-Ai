@@ -11,6 +11,7 @@ interface AdminViewProps {
 type LiveUser = { id: string; name: string; email: string; role: string; plan: string; joined_at: string; last_seen_at: string | null; is_active: boolean };
 type LiveMetrics = { total_users: number; active_users: number; users: LiveUser[] };
 type Tab = 'overview' | 'users' | 'logs';
+type AdminEvent = { id: number; actor_id: string | null; action: string; details: Record<string, unknown>; created_at: string };
 const count = (value: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0);
 const date = (value?: string | null) => value ? new Date(value).toLocaleString() : '—';
 
@@ -20,6 +21,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate, systemHealth, 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState('');
+  const [events, setEvents] = useState<AdminEvent[]>([]);
+  const [activityError, setActivityError] = useState('');
+  const [activityLoading, setActivityLoading] = useState(false);
 
   const loadMetrics = async () => {
     if (!supabase || currentUser.role !== 'admin') return;
@@ -52,6 +56,23 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate, systemHealth, 
     const timer = window.setInterval(() => { void run(); }, 30000);
     return () => { alive = false; window.clearInterval(timer); };
   }, [currentUser.role]);
+
+  const loadActivity = async () => {
+    if (!supabase || currentUser.role !== 'admin') return;
+    setActivityLoading(true);
+    const { data, error: requestError } = await supabase.rpc('say_ai_admin_activity');
+    if (requestError) setActivityError(requestError.message || 'Could not load admin activity.');
+    else {
+      setActivityError('');
+      setEvents(Array.isArray(data?.items) ? data.items : []);
+    }
+    setActivityLoading(false);
+  };
+
+  useEffect(() => {
+    if (tab !== 'logs') return;
+    void loadActivity();
+  }, [tab, currentUser.role]);
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16}/> },
@@ -128,9 +149,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate, systemHealth, 
       </section>}
 
       {tab === 'logs' && <section className="admin-panel rounded-2xl p-5 sm:p-6">
-        <div className="flex items-center gap-3"><div className="admin-stat-icon"><Database size={19}/></div><div><h2 className="font-bold">Activity & audit feed</h2><p className="admin-muted text-xs mt-1">Security and system events</p></div></div>
-        <div className="admin-alert rounded-xl p-4 mt-5 text-sm"><CircleAlert size={17} className="inline mr-2"/>A persistent audit-log source is not connected yet. No sample or fabricated events are shown here.</div>
-        <p className="admin-muted text-xs mt-4">The account activity timestamp is refreshed by the app when a signed-in user is active.</p>
+        <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="admin-stat-icon"><Database size={19}/></div><div><h2 className="font-bold">Activity & audit feed</h2><p className="admin-muted text-xs mt-1">Persisted administrator events</p></div></div><button onClick={() => void loadActivity()} className="admin-secondary rounded-xl px-3 py-2 text-xs font-semibold" disabled={activityLoading}><RefreshCw size={14} className={activityLoading?'inline mr-1 animate-spin':'inline mr-1'}/>Refresh</button></div>
+        {activityError && <div className="admin-alert rounded-xl p-3 mt-4 text-sm"><CircleAlert size={16} className="inline mr-2"/>{activityError}</div>}
+        <div className="mt-4 space-y-2">
+          {events.map(event => <article key={event.id} className="admin-health-row rounded-xl border p-3"><div className="flex items-center justify-between gap-3"><b className="text-sm">{event.action}</b><span className="admin-muted text-[11px]">{date(event.created_at)}</span></div><p className="admin-muted text-[11px] mt-1">Admin ID: {event.actor_id || 'Account removed'}</p>{Object.keys(event.details || {}).length > 0 && <pre className="admin-muted mt-2 whitespace-pre-wrap break-words text-[11px]">{JSON.stringify(event.details, null, 2)}</pre>}</article>)}
+          {!events.length && <p className="admin-muted rounded-xl border p-6 text-center text-sm">{activityLoading ? 'Loading audit events…' : 'No administrator events recorded yet.'}</p>}
+        </div>
       </section>}
     </div>
   );
