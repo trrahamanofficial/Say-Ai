@@ -405,15 +405,26 @@ export const ChatView: React.FC<ChatViewProps> = ({
         >
           <Plus className="h-5 w-5" />
         </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('history')}
-          className="pointer-events-auto ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#242424]/95 text-white shadow-sm hover:bg-[#333333] active:scale-95 transition-all"
-          aria-label="Open chat history"
-          title="Chat history"
-        >
-          <History className="h-5 w-5" />
-        </button>
+        <div className="pointer-events-auto ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('history')}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#242424]/95 text-white shadow-sm hover:bg-[#333333] active:scale-95 transition-all"
+            aria-label="Open chat history"
+            title="Chat history"
+          >
+            <History className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#242424]/95 text-white shadow-sm hover:bg-[#333333] active:scale-95 transition-all"
+            aria-label="Open settings"
+            title="Settings"
+          >
+            <SettingsIcon className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       <ChatMessageList
