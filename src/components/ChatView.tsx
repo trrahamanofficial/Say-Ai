@@ -55,7 +55,7 @@ const ChatMessageList = React.memo(({
           return (
             <div
               key={msg.id}
-              className={`flex items-end gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
+              className={`sayai-chat-message-item flex items-end gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
             >
               {/* Assistant avatar on left */}
               {!isUser && (
@@ -128,7 +128,7 @@ const ChatMessageList = React.memo(({
           );
         })}
 
-        {generatedImages.slice(0, 6).map(image => <div key={image.id} className="flex justify-start pl-10"><div className="max-w-[82%] rounded-2xl border border-purple-400/25 bg-[#101f32]/95 p-2"><img src={image.imageUrl} alt={image.prompt} className="max-h-[340px] w-full rounded-xl object-contain" /><div className="px-1 pt-2 text-xs text-slate-300">{image.prompt}</div><a href={image.imageUrl} download className="mt-2 inline-flex rounded-lg bg-purple-600/80 px-3 py-1.5 text-xs font-semibold text-white">Download photo</a></div></div>)}
+        {generatedImages.slice(0, 6).map(image => <div key={image.id} className="flex justify-start pl-10"><div className="max-w-[82%] rounded-2xl border border-purple-400/25 bg-[#101f32]/95 p-2"><img src={image.imageUrl} alt={image.prompt} loading="lazy" decoding="async" className="max-h-[340px] w-full rounded-xl object-contain" /><div className="px-1 pt-2 text-xs text-slate-300">{image.prompt}</div><a href={image.imageUrl} download className="mt-2 inline-flex rounded-lg bg-purple-600/80 px-3 py-1.5 text-xs font-semibold text-white">Download photo</a></div></div>)}
         {isGeneratingImage && <div className="ml-10 rounded-xl border border-purple-400/20 bg-[#101f32] px-3 py-2 text-xs text-purple-200">Creating your photo…</div>}
         {imageGenerationError && <div className="ml-10 text-xs text-rose-300">{imageGenerationError}</div>}
 
