@@ -111,11 +111,23 @@ export const ImageGenView: React.FC<ImageGenViewProps> = ({
     setSelectedCategory(cat);
   };
 
-  const handleDownload = (imgUrl: string, name: string) => {
-    const a = document.createElement('a');
-    a.href = imgUrl;
-    a.download = `SAY-AI-${name.slice(0, 15).replace(/\s+/g, '-')}.png`;
-    a.click();
+  const handleDownload = async (imgUrl: string, name: string) => {
+    const filename = `SAY-AI-${name.slice(0, 15).replace(/\s+/g, '-')}.png`;
+    try {
+      const response = await fetch(imgUrl);
+      if (!response.ok) throw new Error('Download failed');
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      window.open(imgUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
