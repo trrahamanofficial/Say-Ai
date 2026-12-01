@@ -928,3 +928,45 @@ html, body, #root, .sayai-app, .sayai-app main,
 @media (prefers-reduced-motion: reduce) {
   .sayai-history { animation: none !important; will-change: auto; }
 }
+
+
+/* Hardware-composited chat/history deck: finger movement updates only transform. */
+.sayai-swipe-viewport {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  contain: layout paint;
+}
+.sayai-swipe-track {
+  display: flex;
+  flex: 0 0 200%;
+  width: 200%;
+  height: 100%;
+  min-height: 0;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.sayai-swipe-panel {
+  display: flex;
+  flex: 0 0 50%;
+  width: 50%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.sayai-swipe-panel > .sayai-screen {
+  width: 100%;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sayai-swipe-track { transition: none !important; }
+}
