@@ -124,7 +124,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
     } else {
       onSwipeFinish?.(false);
     }
-    onSwipeProgress?.(0);
   };
 
   const handleChatPointerCancel = () => {
