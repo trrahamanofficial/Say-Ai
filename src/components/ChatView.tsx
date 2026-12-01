@@ -28,6 +28,9 @@ const ChatMessageList = React.memo(({
   messages: ChatMessage[]; userName: string; generatedImages: GeneratedImage[];
   isLoading: boolean; isGeneratingImage: boolean; imageGenerationError: string;
 }) => {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedCopyId, setSelectedCopyId] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -184,14 +187,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
 }) => {
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [selectedCopyId, setSelectedCopyId] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [imageMode, setImageMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const swipeStartRef = useRef<{ x: number; y: number; pointerId: number; horizontal: boolean } | null>(null);
 
   const handleChatPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
