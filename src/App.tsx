@@ -811,6 +811,7 @@ export default function App() {
         {!isMobileFrame && (
           <div className="hidden lg:block">
             <Sidebar
+              isAdmin={profileRoleReady && isAuthenticated && userProfile.role === 'admin'}
               currentScreen={currentScreen}
               currentSessionId={currentSessionId}
               sessions={sessions}
@@ -872,6 +873,7 @@ export default function App() {
               <X className="w-5 h-5" />
             </button>
             <Sidebar
+              isAdmin={profileRoleReady && isAuthenticated && userProfile.role === 'admin'}
               currentScreen={currentScreen}
               currentSessionId={currentSessionId}
               sessions={sessions}
