@@ -11,8 +11,9 @@ export async function onRequestPost({request,env}:{request:Request;env:Env}):Pro
   const config=await env.SAY_AI_CONFIG.get<{videoProviders?:Provider[]}>('private-ai-brain-config','json');
   const provider=(config?.videoProviders||[]).find(p=>p.enabled&&p.apiKey&&p.model&&p.baseUrl);
   if(!provider)return json({error:'No Video AI provider is enabled. Add a supported Video AI key in API Management and save settings.'},503);
-  if(provider.type!=='replicate')return json({error:'The current Video AI generation workflow supports Replicate predictions. Select the Replicate Video provider and add its API token.'},400);
-  const input:Record<string,unknown>={prompt};
+  if(provider.type!=='replicate')return json({error:'The current Video AI workflow supports Replicate predictions. Select the Replicate Video provider and add its API token.'},400);
+  const motion=String(body.cameraMotion||'').trim();
+  const input:Record<string,unknown>={prompt:motion?prompt+' Camera movement: '+motion+'.':prompt};
   if(body.aspectRatio)input.aspect_ratio=body.aspectRatio;
   const root=provider.baseUrl.replace(/\/$/,'');
   const endpoint=root.endsWith('/predictions')&&provider.model.includes('/')?root.replace(/\/predictions$/,'/models/'+provider.model+'/predictions'):root;
@@ -21,8 +22,8 @@ export async function onRequestPost({request,env}:{request:Request;env:Env}):Pro
   if(!response.ok)return json({error:data?.detail||data?.error||'Replicate returned HTTP '+response.status},502);
   if(!data.id)return json({error:'Video provider did not return a prediction ID.'},502);
   if(data.status==='succeeded'){
-   const output=Array.isArray(data.output)?data.output[0]:data.output;
-   if(typeof output==='string')return json({success:true,videoUrl:output,provider:provider.name});
+   const output=Array.isArray(data.output)?data.output.find((item:any)=>typeof item==='string'):data.output;
+   if(typeof output==='string'&&/^https:\/\//.test(output))return json({success:true,videoUrl:output,provider:provider.name});
   }
   if(data.status==='failed'||data.status==='canceled')return json({error:data.error||'Video generation failed at the provider.'},502);
   return json({success:true,pending:true,predictionId:data.id,provider:provider.name},202);
