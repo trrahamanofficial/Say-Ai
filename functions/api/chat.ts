@@ -7,7 +7,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 export async function onRequestOptions(){return new Response(null,{status:204,headers:corsHeaders});}
 const getText=(data:any):string=>{
  const geminiParts=data?.candidates?.flatMap((candidate:any)=>candidate?.content?.parts||[])||[];
- const geminiText=geminiParts.map((part:any)=>typeof part?.text==='string'?part.text:'').filter(Boolean).join('\\n');
+ const geminiText=geminiParts.map((part:any)=>typeof part?.text==='string'?part.text:'').filter(Boolean).join('\n');
  if(geminiText.trim())return geminiText;
  const content=data?.choices?.[0]?.message?.content;
  if(typeof content==='string')return content;
@@ -58,7 +58,7 @@ async function askProvider(provider:Provider,messages:Array<{role:string;content
   const citations=(grounding?.groundingChunks||[]).map((chunk:any)=>chunk?.web).filter((web:any)=>web?.uri).map((web:any)=>({title:String(web.title||web.uri),uri:String(web.uri)}));
   const unique=Array.from(new Map(citations.map((item:any)=>[item.uri,item])).values()).slice(0,8);
   if(needsGoogleSearch&&!grounding)throw new Error('Live Search did not run. Google Search returned no grounding data; please retry later.');
-  if(unique.length)reply+='\\n\\n**Sources:**\\n'+unique.map((item:any)=>'- ['+item.title.replace(/\\[/g,'(').replace(/\\]/g,')')+']('+item.uri+')').join('\\n');
+  if(unique.length)reply+='\n\n**Sources:**\n'+unique.map((item:any)=>'- ['+item.title.replace(/\\[/g,'(').replace(/\\]/g,')')+']('+item.uri+')').join('\\n');
   if(needsGoogleSearch&&!unique.length)throw new Error('Live Search ran, but no verifiable source links were returned. No unverified answer was shown.');
  }else reply=getText(data);
  if(!reply.trim())throw new Error(provider.name+' returned an empty response.');
