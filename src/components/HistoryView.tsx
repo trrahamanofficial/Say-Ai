@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { History, Search, Trash2, ArrowRight, MessageSquare, Calendar, Sparkles } from 'lucide-react';
 import { ChatSession, ScreenType } from '../types';
 
@@ -7,15 +7,62 @@ interface HistoryViewProps {
   sessions: ChatSession[];
   onSelectSession: (session: ChatSession) => void;
   onDeleteSession: (sessionId: string) => void;
+  onSwipeProgress?: (progress: number) => void;
+  onSwipeFinish?: (openHistory: boolean) => void;
 }
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
   onNavigate,
   sessions,
   onSelectSession,
-  onDeleteSession
+  onDeleteSession,
+  onSwipeProgress,
+  onSwipeFinish
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const swipeStartRef = useRef<{ x: number; y: number; pointerId: number; horizontal: boolean } | null>(null);
+
+  const handleHistoryPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('input, textarea, button, a, [contenteditable="true"]')) return;
+    if (event.clientX < window.innerWidth * 0.58) return;
+    swipeStartRef.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, horizontal: false };
+  };
+
+  const handleHistoryPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = Math.abs(event.clientY - start.y);
+    if (!start.horizontal && deltaY > 10 && deltaY > Math.abs(deltaX) * 1.05) {
+      swipeStartRef.current = null;
+      return;
+    }
+    if (!start.horizontal && deltaX < -6 && Math.abs(deltaX) > deltaY * 1.1) {
+      start.horizontal = true;
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+    }
+    if (start.horizontal) {
+      if (event.cancelable) event.preventDefault();
+      onSwipeProgress?.(Math.max(0, Math.min(1, 1 + deltaX / Math.max(1, window.innerWidth))));
+    }
+  };
+
+  const handleHistoryPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || start.pointerId !== event.pointerId || !start.horizontal) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = Math.abs(event.clientY - start.y);
+    const closeHistory = deltaX <= -Math.max(48, Math.min(64, window.innerWidth * 0.14)) && deltaY <= Math.max(56, Math.abs(deltaX) * 0.65);
+    onSwipeFinish?.(!closeHistory);
+  };
+
+  const handleHistoryPointerCancel = () => {
+    swipeStartRef.current = null;
+    onSwipeFinish?.(true);
+  };
 
   const filteredSessions = sessions.filter(
     (s) =>
@@ -24,7 +71,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   );
 
   return (
-    <div className="sayai-history sayai-screen flex-1 max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-6">
+    <div onPointerDownCapture={handleHistoryPointerDown} onPointerMoveCapture={handleHistoryPointerMove} onPointerUpCapture={handleHistoryPointerUp} onPointerCancelCapture={handleHistoryPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }} className="sayai-history sayai-screen flex-1 max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-6">
       {/* Header Banner */}
       <div className="relative rounded-3xl p-5 bg-gradient-to-r from-purple-900/80 via-indigo-900/80 to-blue-950/80 border border-purple-500/30 overflow-hidden shadow-[0_0_25px_rgba(147,51,234,0.3)]">
         <div className="flex items-center justify-between">
