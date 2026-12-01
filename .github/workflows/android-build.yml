@@ -41,6 +41,27 @@ jobs:
           fi
       - name: Sync Capacitor Android
         run: npx cap sync android
+      - name: Register native OAuth callback
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          marker = '</activity>'
+          intent_filter = '''
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.trofficial.sayai" android:host="login-callback" />
+                      </intent-filter>
+          '''
+          if 'android:host="login-callback"' not in s:
+              if marker not in s:
+                  raise SystemExit('MainActivity declaration was not found in AndroidManifest.xml')
+              s = s.replace(marker, intent_filter + '\\n        ' + marker, 1)
+              p.write_text(s)
+          PY
       - name: Build Android debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
