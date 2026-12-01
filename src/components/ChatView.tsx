@@ -62,9 +62,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const handleChatPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'touch' || !event.isPrimary) return;
     const target = event.target as HTMLElement;
-    if (target.closest('input, textarea, button, a, [contenteditable="true"]')) return;
-    // Leave the first few pixels to Android's system navigation gesture.
-    if (event.clientX < 24 || event.clientX > Math.min(120, window.innerWidth * 0.25)) return;
+    if (target.closest('input, textarea, button, a, [contenteditable="true"], form')) return;
+    // Start from the left side, but keep clear of Android's extreme screen-edge gesture.
+    const startLimit = Math.min(180, window.innerWidth * 0.42);
+    if (event.clientX < 18 || event.clientX > startLimit) return;
     swipeStartRef.current = {
       x: event.clientX,
       y: event.clientY,
@@ -80,19 +81,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
     const deltaX = event.clientX - start.x;
     const deltaY = Math.abs(event.clientY - start.y);
 
-    // Wait for a clear horizontal intention so normal vertical scrolling stays native.
-    if (!start.horizontal && deltaX > 8 && deltaX > deltaY * 1.15) {
+    // Lock only after a deliberate rightward gesture; abandon vertical movement immediately.
+    if (!start.horizontal && deltaY > 10 && deltaY > Math.abs(deltaX) * 1.05) {
+      swipeStartRef.current = null;
+      return;
+    }
+    if (!start.horizontal && deltaX > 6 && deltaX > deltaY * 1.1) {
       start.horizontal = true;
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
       } catch {
-        // Pointer capture is optional; the capture-phase handlers still handle the gesture.
+        // Pointer capture is optional; the root capture handlers remain available.
       }
     }
-
-    if (start.horizontal) {
-      event.preventDefault();
-    }
+    if (start.horizontal && event.cancelable) event.preventDefault();
   };
 
   const handleChatPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -102,10 +104,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
     const deltaX = event.clientX - start.x;
     const deltaY = Math.abs(event.clientY - start.y);
+    const requiredDistance = Math.max(48, Math.min(64, window.innerWidth * 0.14));
     const isClearRightSwipe =
       start.horizontal &&
-      deltaX >= 64 &&
-      deltaY <= Math.max(72, deltaX * 0.7);
+      deltaX >= requiredDistance &&
+      deltaY <= Math.max(56, deltaX * 0.65);
 
     if (isClearRightSwipe) onNavigate('history');
   };
