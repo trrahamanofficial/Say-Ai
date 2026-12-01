@@ -91,6 +91,20 @@ export const AuthView: React.FC<{ onGuest: () => void }> = ({ onGuest }) => {
     } finally { setBusy(false); }
   };
 
+  const sendPasswordReset = async () => {
+    if (!supabase) { setMessage('Secure sign-in is not configured.'); return; }
+    if (!email.trim()) { setMessage('Enter your email address first.'); return; }
+    setBusy(true); setMessage('');
+    try {
+      const redirectTo = Capacitor.isNativePlatform() ? 'com.trofficial.sayai://login-callback' : window.location.origin;
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+      if (error) throw error;
+      setMessage('Password reset link sent. Check your email inbox.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not send the password reset email.');
+    } finally { setBusy(false); }
+  };
+
   const signInWithGoogle = async () => {
     if (!supabase) { setMessage('Google sign-in is not configured.'); return; }
     setBusy(true); setMessage('');
@@ -146,6 +160,7 @@ export const AuthView: React.FC<{ onGuest: () => void }> = ({ onGuest }) => {
           <label className="block text-sm font-semibold text-slate-700">Password<input required minLength={6} type="password" value={password} onChange={e=>setPassword(e.target.value)} className="sayai-auth-input mt-1.5 w-full rounded-xl px-4 py-3" placeholder="At least 6 characters"/></label>
           <button disabled={busy} className="sayai-primary-button w-full rounded-xl py-3.5 text-white font-bold disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signin' ? 'Sign In' : 'Create Account'}</button>
         </form>
+        {mode === 'signin' && <button type="button" disabled={busy} onClick={() => void sendPasswordReset()} className="w-full mt-3 text-sm font-semibold text-blue-700 disabled:opacity-50">Forgot password? Send reset link</button>}
         {message && <p role="status" className="mt-4 text-sm text-center text-slate-600 break-words">{message}</p>}
         <button onClick={()=>{setMode(mode==='signin'?'signup':'signin');setMessage('');}} className="w-full mt-5 text-sm font-semibold text-blue-700">{mode==='signin' ? 'New here? Create an account' : 'Already registered? Sign in'}</button>
         <div className="border-t border-slate-200 mt-5 pt-5">
