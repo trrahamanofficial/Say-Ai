@@ -14,12 +14,15 @@ import {
   Crown,
   Heart,
   Sliders,
-  Check
+  Check,
+  Server,
+  LayoutDashboard
 } from 'lucide-react';
 import { SayAiLogo } from './Logo';
 import { ScreenType, UserProfile } from '../types';
 
 interface SettingsViewProps {
+  isAdmin?: boolean;
   onNavigate: (screen: ScreenType) => void;
   onOpenPro: () => void;
   onLogout: () => void;
@@ -28,6 +31,7 @@ interface SettingsViewProps {
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
+  isAdmin = false,
   onNavigate,
   onOpenPro,
   onLogout,
@@ -69,8 +73,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Top Header matching Image 1 right */}
       <div className="flex items-center gap-3 pb-3 border-b border-purple-900/20">
         <button
-          onClick={() => onNavigate('dashboard')}
-          aria-label="Back to dashboard"
+          onClick={() => onNavigate('chat')}
+          aria-label="Back to chat"
           className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-purple-950/40 border border-purple-800/20 cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -213,6 +217,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <ChevronRight className="w-4 h-4 text-red-500/70" />
         </button>
       </div>
+
+      {isAdmin && (
+        <div className="rounded-2xl p-4 bg-[#0a0e2a]/80 border border-purple-900/30 space-y-2">
+          <div className="flex items-center gap-2 text-slate-300 text-sm font-bold pb-2 border-b border-purple-900/20">
+            <Shield className="w-4 h-4 text-purple-400" />
+            <span>Administrator</span>
+          </div>
+          <button onClick={() => onNavigate('admin')} className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-purple-950/30 transition-all cursor-pointer text-left">
+            <div className="flex items-center gap-3"><LayoutDashboard className="w-4 h-4 text-purple-300" /><span className="text-sm text-white font-medium">Admin Dashboard</span></div>
+            <ChevronRight className="w-4 h-4 text-slate-500" />
+          </button>
+          <button onClick={() => onNavigate('api')} className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-purple-950/30 transition-all cursor-pointer text-left">
+            <div className="flex items-center gap-3"><Server className="w-4 h-4 text-purple-300" /><span className="text-sm text-white font-medium">API Management</span></div>
+            <ChevronRight className="w-4 h-4 text-slate-500" />
+          </button>
+        </div>
+      )}
 
       {/* Section: About matching Image 1 right */}
       <div className="rounded-2xl p-4 bg-[#0a0e2a]/80 border border-purple-900/30 space-y-2">
