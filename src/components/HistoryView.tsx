@@ -64,11 +64,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     onSwipeFinish?.(true);
   };
 
-  const filteredSessions = sessions.filter(
-    (s) =>
-      s.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.lastMessage.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredSessions = sessions.filter((session) => {
+    const title = String(session.title || '');
+    const lastMessage = String(session.lastMessage || '');
+    const query = searchTerm.trim().toLowerCase();
+    return !query || title.toLowerCase().includes(query) || lastMessage.toLowerCase().includes(query);
+  });
 
   return (
     <div onPointerDownCapture={handleHistoryPointerDown} onPointerMoveCapture={handleHistoryPointerMove} onPointerUpCapture={handleHistoryPointerUp} onPointerCancelCapture={handleHistoryPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }} className="sayai-history sayai-screen flex-1 max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-6">
