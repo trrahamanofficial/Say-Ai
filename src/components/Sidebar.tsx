@@ -3,7 +3,7 @@ import { MessageSquare, PanelLeftClose, Plus } from 'lucide-react';
 import { SayAiLogo } from './Logo';
 import { ChatSession, ScreenType } from '../types';
 interface SidebarProps { isAdmin?: boolean; currentScreen: ScreenType; currentSessionId: string; sessions: ChatSession[]; onNavigate: (screen: ScreenType) => void; onNewChat: () => void; onSelectSession: (session: ChatSession) => void; onCloseMobileDrawer?: () => void; className?: string; }
-export const Sidebar: React.FC<SidebarProps> = ({ isAdmin = false, currentScreen, currentSessionId, sessions, onNavigate, onNewChat, onSelectSession, onCloseMobileDrawer, className = '' }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentScreen, currentSessionId, sessions, onNavigate, onNewChat, onSelectSession, onCloseMobileDrawer, className = '' }) => {
   const close = () => onCloseMobileDrawer?.();
   const startNewChat = () => { onNewChat(); onNavigate('chat'); close(); };
   return (
