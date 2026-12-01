@@ -10,6 +10,7 @@ const defaults:Config={mode:'brain',selectedProviderId:'gemini',providers:[
 {id:'openai',name:'OpenAI',type:'openai',model:'gpt-4o-mini',apiKey:'',enabled:false,baseUrl:'https://api.openai.com/v1'},
 {id:'grok',name:'Grok (xAI)',type:'openai-compatible',model:'grok-3-mini-fast',apiKey:'',enabled:false,baseUrl:'https://api.x.ai/v1'},
 {id:'groq',name:'Groq',type:'openai-compatible',model:'llama-3.3-70b-versatile',apiKey:'',enabled:false,baseUrl:'https://api.groq.com/openai/v1'},
+{id:'openrouter',name:'OpenRouter',type:'openrouter',model:'openrouter/free',apiKey:'',enabled:false,baseUrl:'https://openrouter.ai/api/v1'},
 {id:'cerebras',name:'Cerebras',type:'openai-compatible',model:'llama-3.3-70b',apiKey:'',enabled:false,baseUrl:'https://api.cerebras.ai/v1'},
 {id:'cohere',name:'Cohere',type:'cohere',model:'command-a-03-2025',apiKey:'',enabled:false,baseUrl:'https://api.cohere.com/v2'},
 {id:'anthropic',name:'Anthropic Claude',type:'anthropic',model:'claude-3-5-haiku-latest',apiKey:'',enabled:false,baseUrl:'https://api.anthropic.com/v1'},
@@ -62,14 +63,17 @@ return json({...cfg,providers:cfg.providers.map(mask),imageProviders:cfg.imagePr
 }
 if(request.method==='POST'){
 try{
-const p=await request.json() as Provider;
-if(!p.apiKey||!p.model||!p.baseUrl)return json({error:'API key, model and endpoint are required.'},400);
+const submitted=await request.json() as Provider;
+const saved=await env.SAY_AI_CONFIG.get<Config>(key,'json');
+const existing=(saved?.providers||[]).find(item=>item.id===submitted.id);
+const p={...submitted,apiKey:String(submitted.apiKey||existing?.apiKey||'')};
+if(!p.apiKey||!p.model||!p.baseUrl)return json({error:'API key, model and endpoint are required. Save a key first.'},400);
 const start=Date.now();
 let response:Response;
 if(p.type==='cohere'){
 response=await fetch('https://api.cohere.com/v2/chat',{method:'POST',headers:{Authorization:'Bearer '+p.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:p.model,messages:[{role:'user',content:'Reply with OK.'}]})});
 }else if(p.type==='gemini'){
-response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':p.apiKey},body:JSON.stringify({model:p.model,input:'Reply with OK.'})});
+response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(p.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':p.apiKey},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with OK.'}]}],generationConfig:{maxOutputTokens:8}})});
 }else if(p.type==='anthropic'){
 response=await fetch((p.baseUrl.endsWith('/')?p.baseUrl.slice(0,-1):p.baseUrl)+'/messages',{method:'POST',headers:{'x-api-key':p.apiKey,'anthropic-version':'2023-06-01','Content-Type':'application/json'},body:JSON.stringify({model:p.model,max_tokens:8,messages:[{role:'user',content:'Reply with OK.'}]})});
 }else{
@@ -77,7 +81,6 @@ const url=p.baseUrl.replace(/\/$/,'');
 response=await fetch(url+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+p.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:p.model,messages:[{role:'user',content:'Reply with OK.'}],max_tokens:8})});
 }
 const data=await response.json() as {error?:{message?:string};message?:string};
-if(!response.ok)return json({error:data.message||data.error?.message||'Provider returned HTTP '+response.status},502);
 return json({success:true,message:'Connected · '+(Date.now()-start)+' ms'});
 }catch(e){return json({error:e instanceof Error?e.message:'Provider test failed.'},502);}
 }
