@@ -35,7 +35,7 @@ import { apiUrl } from './lib/api';
 import { X, Smartphone, Monitor } from 'lucide-react';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<ScreenType>(() => { try { const saved=localStorage.getItem('sayai:last-screen'); const allowed:ScreenType[]=['dashboard','chat','image','voice','settings','history','video','api','profile','pro','admin']; return saved&&allowed.includes(saved as ScreenType)?saved as ScreenType:'dashboard'; } catch { return 'dashboard'; } });
+  const [currentScreen, setCurrentScreen] = useState<ScreenType>('chat');
   const [isMobileFrame, setIsMobileFrame] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -97,7 +97,7 @@ export default function App() {
     }
     let alive = true;
     let roleRequest = 0;
-    const applySession = async (session: any) => {
+    const applySession = async (session: any, openFreshChat = false) => {
       if (!alive) return;
       setStorageReady(false);
       if (!session?.user) {
@@ -112,6 +112,7 @@ export default function App() {
       }
 
       const user = session.user;
+      if (openFreshChat) setCurrentScreen('chat');
       const requestId = ++roleRequest;
       const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'SAY AI User';
 
@@ -140,7 +141,7 @@ export default function App() {
     };
 
     supabase.auth.getSession()
-      .then(({ data }) => { void applySession(data.session); })
+      .then(({ data }) => { void applySession(data.session, Boolean(data.session)); })
       .catch(() => {
         if (alive) {
           setAuthReady(true);
@@ -148,9 +149,9 @@ export default function App() {
         }
       });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       // Keep network work outside Supabase's auth callback to avoid holding its auth lock.
-      window.setTimeout(() => { void applySession(session); }, 0);
+      window.setTimeout(() => { void applySession(session, event === 'SIGNED_IN'); }, 0);
     });
     return () => {
       alive = false;
@@ -176,7 +177,7 @@ export default function App() {
   }, [isAuthenticated, authToken, userProfile.id]);
 
   useEffect(() => {
-    if (currentScreen === 'admin' && profileRoleReady && (!isAuthenticated || userProfile.role !== 'admin')) setCurrentScreen('dashboard');
+    if ((currentScreen === 'admin' || currentScreen === 'api') && profileRoleReady && (!isAuthenticated || userProfile.role !== 'admin')) setCurrentScreen('chat');
   }, [currentScreen, isAuthenticated, profileRoleReady, userProfile.role]);
 
   // Load the administrator's provider settings from the private Cloudflare KV store.
@@ -205,7 +206,7 @@ export default function App() {
     setIsAuthenticated(false);
     setGuestMode(false);
     setUserProfile(prev => ({ ...prev, id: 'guest', name: 'Guest User', email: '', role: 'user' }));
-    setCurrentScreen('dashboard');
+    setCurrentScreen('chat');
   };
 
   // System diagnostic state
@@ -646,6 +647,7 @@ export default function App() {
         <div className="sayai-swipe-panel">
           <HistoryView
             onNavigate={setCurrentScreen}
+            onNewChat={handleNewChat}
             isAdmin={profileRoleReady && isAuthenticated && userProfile.role === 'admin'}
             sessions={sessions}
             onSelectSession={handleOpenSession}
@@ -729,6 +731,7 @@ export default function App() {
       case 'profile':
         return (
           <SettingsView
+            isAdmin={profileRoleReady && isAuthenticated && userProfile.role === 'admin'}
             onNavigate={setCurrentScreen}
             onOpenPro={() => setCurrentScreen('pro')}
             onLogout={handleLogout}
@@ -737,6 +740,7 @@ export default function App() {
           />
         );
       case 'api':
+        if (!isAuthenticated || !profileRoleReady || userProfile.role !== 'admin') return null;
         return (
           <ApiManagementView
             onNavigate={setCurrentScreen}
@@ -786,7 +790,7 @@ export default function App() {
   };
 
   if (!authReady) return <div className="min-h-screen bg-[#07121b] text-white flex items-center justify-center">Checking secure account…</div>;
-  if (!isAuthenticated && !guestMode) return <AuthView onGuest={() => { setGuestMode(true); setCurrentScreen('dashboard'); }} />;
+  if (!isAuthenticated) return <AuthView />;
 
   return (
     <div className="sayai-app min-h-screen bg-[#07121b] text-white flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-100">
@@ -808,21 +812,6 @@ export default function App() {
 
       {/* Main Container Layout */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Desktop Sidebar (visible on lg screens when not in simulated mobile frame) */}
-        {!isMobileFrame && (
-          <div className="hidden lg:block">
-            <Sidebar
-              isAdmin={profileRoleReady && isAuthenticated && userProfile.role === 'admin'}
-              currentScreen={currentScreen}
-              currentSessionId={currentSessionId}
-              sessions={sessions}
-              onNavigate={setCurrentScreen}
-              onNewChat={handleNewChat}
-              onSelectSession={handleOpenSession}
-            />
-          </div>
-        )}
-
         {/* Center Canvas Area */}
         <main className={`sayai-main flex-1 overflow-y-auto flex flex-col items-center justify-start pb-20 sm:pb-8 ${currentScreen === 'chat' || currentScreen === 'history' ? 'sayai-main-chat' : ''}`}>
           {isMobileFrame ? (
@@ -851,42 +840,6 @@ export default function App() {
           )}
         </main>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      {!isMobileFrame && (
-        <div className="block lg:hidden">
-          <BottomNav
-            currentScreen={currentScreen}
-            onNavigate={setCurrentScreen}
-            onOpenPro={() => setCurrentScreen('pro')}
-          />
-        </div>
-      )}
-
-      {/* Mobile Slide-over Drawer Menu */}
-      {isMobileDrawerOpen && (
-        <div className="fixed inset-0 z-[250] bg-black/80 backdrop-blur-md flex">
-          <div className="w-72 bg-[#07091e] h-full flex flex-col justify-between p-4 shadow-2xl relative">
-            <button
-              onClick={() => setIsMobileDrawerOpen(false)}
-              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <Sidebar
-              isAdmin={profileRoleReady && isAuthenticated && userProfile.role === 'admin'}
-              currentScreen={currentScreen}
-              currentSessionId={currentSessionId}
-              sessions={sessions}
-              onNavigate={setCurrentScreen}
-              onNewChat={handleNewChat}
-              onSelectSession={handleOpenSession}
-              onCloseMobileDrawer={() => setIsMobileDrawerOpen(false)}
-            />
-          </div>
-          <div className="flex-1" onClick={() => setIsMobileDrawerOpen(false)} />
-        </div>
-      )}
 
       {/* Notifications Modal */}
       <NotificationModal
