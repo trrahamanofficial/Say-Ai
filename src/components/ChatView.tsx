@@ -455,7 +455,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       </div>
 
       {/* Composer Input Bar matching Image 4 & Image 1 left */}
-      <form onSubmit={handleSend} className="pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] relative z-20">
+      <form onSubmit={handleSend} className="pt-1 pb-[env(safe-area-inset-bottom)] relative z-20">
         <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={handleFilesSelected} />
         <div className="relative rounded-[1.45rem] bg-[#0b1a2a]/95 border border-cyan-300/20 p-2 flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,.22)] focus-within:border-cyan-300/55 transition-all">
           <div className="relative flex-shrink-0">
