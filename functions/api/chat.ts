@@ -25,14 +25,20 @@ async function askProvider(provider:Provider,messages:Array<{role:string;content
   const latestUserMessage=[...messages].reverse().find(m=>m.role==='user')?.content;
   const latestUserText=typeof latestUserMessage==='string'?latestUserMessage:(latestUserMessage?.text||'');
   const needsGoogleSearch=needsLiveSearch(latestUserText);
-  const input=messages.filter(m=>m.role!=='system').map(m=>{
-   const value=typeof m.content==='string'?m.content:(m.content?.text||'');
-   return (m.role==='assistant'?'Assistant: ':'User: ')+value;
-  }).join('\n\n');
-  const requestBody:any={model:provider.model,input};
-  if(system)requestBody.system_instruction=system;
-  if(needsGoogleSearch)requestBody.tools=[{type:'google_search'}];
-  upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':provider.apiKey},body:JSON.stringify(requestBody)});
+  const contents=messages.filter(m=>m.role!=='system').map(m=>{
+   const value=m.content;
+   const parts:any[]=[];
+   if(typeof value==='string')parts.push({text:value});
+   else {
+    if(value?.text)parts.push({text:value.text});
+    for(const attachment of value?.attachments||[])parts.push({inlineData:{mimeType:attachment.mimeType,data:attachment.data}});
+   }
+   return {role:m.role==='assistant'?'model':'user',parts};
+  });
+  const requestBody:any={contents,generationConfig:{temperature:0.7,maxOutputTokens:2048}};
+  if(system)requestBody.systemInstruction={parts:[{text:system}]};
+  if(needsGoogleSearch)requestBody.tools=[{google_search:{}}];
+  upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(provider.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':provider.apiKey},body:JSON.stringify(requestBody)});
  }else if(provider.type==='cohere'){
   upstream=await fetch('https://api.cohere.com/v2/chat',{method:'POST',headers:{Authorization:'Bearer '+provider.apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:provider.model,messages:messages.map(m=>({role:m.role==='assistant'?'assistant':m.role==='system'?'system':'user',content:typeof m.content==='string'?m.content:[{type:'text',text:m.content.text||''},...(m.content.attachments||[]).map((a:any)=>({type:'image_url',image_url:{url:'data:'+a.mimeType+';base64,'+a.data}}))]}))})});
  }else if(provider.type==='anthropic'){
@@ -46,23 +52,14 @@ async function askProvider(provider:Provider,messages:Array<{role:string;content
  if(!upstream.ok)throw new Error(data?.error?.message||data?.message||provider.name+' returned HTTP '+upstream.status);
  let reply='';
  if(provider.type==='gemini'){
-  const steps=Array.isArray(data?.steps)?data.steps:[];
-  const outputSteps=steps.filter((step:any)=>step?.type==='model_output');
-  reply=outputSteps.flatMap((step:any)=>Array.isArray(step.content)?step.content:[])
-   .filter((block:any)=>block?.type==='text'&&typeof block.text==='string')
-   .map((block:any)=>block.text).join('\n');
-  const annotations=outputSteps.flatMap((step:any)=>Array.isArray(step.content)?step.content:[])
-   .flatMap((block:any)=>Array.isArray(block.annotations)?block.annotations:[])
-   .filter((annotation:any)=>annotation?.type==='url_citation'&&annotation.url)
-   .map((annotation:any)=>({title:String(annotation.title||annotation.url),uri:String(annotation.url)}));
-  const searchCalls=steps.filter((step:any)=>step?.type==='google_search_call');
-  if(needsGoogleSearch&&!searchCalls.length)throw new Error('Live Search did not run. Google Search returned no search call; please retry later.');
-  const unique=Array.from(new Map(annotations.map((item:any)=>[item.uri,item])).values()).slice(0,8);
-  if(unique.length)reply+='\n\n**Sources:**\n'+unique.map((item:any)=>'- ['+item.title.replace(/\[/g,'(').replace(/\]/g,')')+']('+item.uri+')').join('\n');
+  const candidate=data?.candidates?.[0];
+  reply=(candidate?.content?.parts||[]).map((part:any)=>typeof part?.text==='string'?part.text:'').filter(Boolean).join('\\n');
+  const grounding=candidate?.groundingMetadata;
+  const citations=(grounding?.groundingChunks||[]).map((chunk:any)=>chunk?.web).filter((web:any)=>web?.uri).map((web:any)=>({title:String(web.title||web.uri),uri:String(web.uri)}));
+  const unique=Array.from(new Map(citations.map((item:any)=>[item.uri,item])).values()).slice(0,8);
+  if(needsGoogleSearch&&!grounding)throw new Error('Live Search did not run. Google Search returned no grounding data; please retry later.');
+  if(unique.length)reply+='\\n\\n**Sources:**\\n'+unique.map((item:any)=>'- ['+item.title.replace(/\\[/g,'(').replace(/\\]/g,')')+']('+item.uri+')').join('\\n');
   if(needsGoogleSearch&&!unique.length)throw new Error('Live Search ran, but no verifiable source links were returned. No unverified answer was shown.');
-  const searches=steps.filter((step:any)=>step?.type==='google_search_call').flatMap((step:any)=>step?.arguments?.queries||[]).map((q:any)=>String(q));
-  const uniqueSearches=Array.from(new Set(searches)).slice(0,4);
-  if(uniqueSearches.length)reply+='\n\n**Web searches:** '+uniqueSearches.join('; ');
  }else reply=getText(data);
  if(!reply.trim())throw new Error(provider.name+' returned an empty response.');
  return reply;
@@ -142,7 +139,7 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
    const selected=active.find(p=>p.id===saved?.selectedProviderId);
    const liveSearchProvider=active.find(p=>p.type==='gemini');
    if(liveSearchRequested&&!liveSearchProvider)return json({error:'Gemini must be enabled for Live Search. Enable Gemini in API Management.'},503);
-   const ordered=liveSearchRequested?[liveSearchProvider!]:[...new Map([...(liveSearchProvider?[liveSearchProvider]:[]),...(selected?[selected]:[]),...active].map(p=>[p.id,p])).values()];
+   const ordered=liveSearchRequested?[liveSearchProvider!]:[...new Map([...(selected?[selected]:[]),...active].map(p=>[p.id,p])).values()];
    const failures:string[]=[];
    for(const provider of ordered){
     try{return json({success:true,reply:await askProvider(provider,messages),model:provider.model,provider:provider.name});}
