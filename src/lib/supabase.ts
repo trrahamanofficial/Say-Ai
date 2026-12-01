@@ -33,10 +33,10 @@ export async function testSupabaseConnection(): Promise<SupabaseStatusInfo> {
 
   try {
     const start = performance.now();
-    const { error } = await supabase.from('users_profiles').select('count', { count: 'exact', head: true });
+    const { error } = await supabase.from('profiles').select('id', { count: 'exact', head: true });
     const latency = Math.round(performance.now() - start);
 
-    if (error && error.code !== 'PGRST116') {
+    if (error) {
       return {
         isConfigured: true,
         url: supabaseUrl,
