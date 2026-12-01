@@ -5,7 +5,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 
-export const AuthView: React.FC<{ onGuest: () => void }> = ({ onGuest }) => {
+export const AuthView: React.FC = () => {
   const [mode, setMode] = useState<'signin'|'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -148,10 +148,7 @@ export const AuthView: React.FC<{ onGuest: () => void }> = ({ onGuest }) => {
         </form>
         {message && <p role="status" className="mt-4 text-sm text-center text-slate-600 break-words">{message}</p>}
         <button onClick={()=>{setMode(mode==='signin'?'signup':'signin');setMessage('');}} className="w-full mt-5 text-sm font-semibold text-blue-700">{mode==='signin' ? 'New here? Create an account' : 'Already registered? Sign in'}</button>
-        <div className="border-t border-slate-200 mt-5 pt-5">
-          <button onClick={onGuest} className="sayai-guest-button w-full rounded-xl py-3.5 text-sm font-bold">Continue with Guest</button>
-          <p className="text-center text-[11px] text-slate-400 mt-3">Guest sessions stay on this device and do not use a signed-in account.</p>
-        </div>
+
       </section>
     </main>
   );
