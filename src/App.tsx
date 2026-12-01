@@ -412,8 +412,8 @@ export default function App() {
     let restored: ChatMessage[] = [];
     try {
       const saved = localStorage.getItem(`sayai:${scope}:session:${session.id}`);
-      if (saved) restored = JSON.parse(saved);
-      else if (Array.isArray(session.messages)) restored = session.messages;
+      const parsed = saved ? JSON.parse(saved) : session.messages;
+      restored = Array.isArray(parsed) ? parsed : [];
       if (restored.length) localStorage.setItem(`sayai:${scope}:session:${session.id}`, JSON.stringify(restored.slice(-150)));
     } catch { restored = Array.isArray(session.messages) ? session.messages : []; }
     setCurrentSessionId(session.id);
@@ -661,6 +661,8 @@ export default function App() {
             sessions={sessions}
             onSelectSession={handleOpenSession}
             onDeleteSession={(id) => {
+              const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
+              try { localStorage.removeItem(`sayai:${scope}:session:${id}`); } catch {}
               setSessions((prev) => prev.filter((session) => session.id !== id));
               if (currentSessionId === id) {
                 const nextSession = sessions.find(session => session.id !== id);
@@ -800,7 +802,7 @@ export default function App() {
   return (
     <div className="sayai-app min-h-screen bg-[#07121b] text-white flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-100">
       {/* Keep the full header on every screen except Chat. Chat has its own compact + control. */}
-      {currentScreen !== 'chat' && (
+      {currentScreen !== 'chat' && currentScreen !== 'history' && (
         <Header
           currentScreen={currentScreen}
           onNavigate={setCurrentScreen}
@@ -832,7 +834,7 @@ export default function App() {
         )}
 
         {/* Center Canvas Area */}
-        <main className="flex-1 overflow-y-auto flex flex-col items-center justify-start pb-20 sm:pb-8">
+        <main className={`sayai-main flex-1 overflow-y-auto flex flex-col items-center justify-start pb-20 sm:pb-8 ${currentScreen === 'chat' || currentScreen === 'history' ? 'sayai-main-chat' : ''}`}>
           {isMobileFrame ? (
             /* Simulated Mobile Smartphone Frame matching Image 1, 2, 3, 4 */
             <div className="w-full max-w-sm sm:max-w-md my-4 px-2">
