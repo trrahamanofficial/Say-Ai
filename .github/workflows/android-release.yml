@@ -4,26 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/android-release.yml'
-      - 'src/App.tsx'
-      - 'src/index.css'
-      - 'index.html'
-      - 'src/components/AppUpdatePrompt.tsx'
-      - 'src/components/Sidebar.tsx'
-      - 'src/components/VideoGenView.tsx'
-      - 'src/components/ChatView.tsx'
-      - 'src/components/AuthView.tsx'
-      - 'src/components/ImageGenView.tsx'
-      - 'src/lib/supabase.ts'
-      - 'src/lib/api.ts'
-      - 'src/types.ts'
+      - 'src/**'
       - 'functions/**'
-      - 'scripts/configure-android-release.mjs'
-      - 'scripts/install-android-icon.py'
-      - 'scripts/patch-android-manifest.mjs'
+      - 'scripts/**'
+      - 'resources/**'
       - 'package.json'
       - 'capacitor.config.json'
-      - 'resources/**'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
