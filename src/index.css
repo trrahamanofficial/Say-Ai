@@ -846,3 +846,70 @@ html, body, #root, .sayai-app, .sayai-app main,
 .sayai-admin .admin-alert{background:#29251c;border:1px solid #625331;color:#f1dca7}
 @media(max-width:640px){.sayai-admin .admin-hero{padding:18px}.sayai-admin .admin-tabs{width:100%;justify-content:space-between}.sayai-admin .admin-tabs button{padding:10px 12px}.sayai-admin .admin-stat{padding:13px}}
 @media(prefers-reduced-motion:reduce){.sayai-admin *{transition:none!important;animation:none!important}}
+
+
+/* Level 1: stable mobile chat, touch navigation and monochrome controls */
+.sayai-app {
+  --sayai-bg: #0b0b0b;
+  --sayai-surface: #171717;
+  --sayai-line: rgba(255,255,255,.12);
+  --sayai-text: #f5f5f5;
+  --sayai-muted: #a3a3a3;
+  background: #0b0b0b !important;
+  color: var(--sayai-text);
+}
+.sayai-app main { min-width: 0; }
+.sayai-chat {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: calc(100dvh - 5.6rem - env(safe-area-inset-bottom, 0px));
+  max-height: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.sayai-chat > div.flex-1.min-h-0.overflow-y-auto {
+  min-height: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+.sayai-chat form { flex-shrink: 0; }
+.sayai-chat form input[type="text"] { min-width: 0; width: 100%; }
+.sayai-bottom-nav {
+  background: rgba(12,12,12,.98) !important;
+  border-top: 1px solid rgba(255,255,255,.12) !important;
+  box-shadow: 0 -8px 26px rgba(0,0,0,.38) !important;
+  padding-bottom: max(.4rem, env(safe-area-inset-bottom, 0px)) !important;
+}
+.sayai-nav-item { color: #a3a3a3 !important; }
+.sayai-nav-item.is-active { color: #fff !important; }
+.sayai-nav-item.is-active .sayai-nav-icon {
+  color: #fff !important;
+  background: #292929 !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14) !important;
+}
+.sayai-nav-item.is-active .sayai-nav-indicator {
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.sayai-app button:focus-visible,
+.sayai-app a:focus-visible,
+.sayai-app input:focus-visible,
+.sayai-app textarea:focus-visible {
+  outline: 2px solid #d4d4d4 !important;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .sayai-chat {
+    height: calc(100dvh - 5.2rem - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    padding-inline: .65rem;
+  }
+  .sayai-chat .sayai-message { max-width: min(84%, 34rem); }
+  .sayai-chat form { padding-bottom: max(.5rem, env(safe-area-inset-bottom, 0px)); }
+  .sayai-bottom-nav-inner { max-width: 30rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sayai-chat *, .sayai-bottom-nav * { scroll-behavior: auto !important; animation-duration: .01ms !important; }
+}
