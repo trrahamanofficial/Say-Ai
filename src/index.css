@@ -690,14 +690,14 @@ body { min-height:100%; overflow-x:hidden; }
 
 /* Move the complete message composer slightly lower without changing its controls. */
 .sayai-chat form {
-  transform: translateY(13px) !important;
+  transform: none !important;
   margin-top: .45rem !important;
 }
 
 
 /* Final small spacing adjustment requested for the chat composer. */
 .sayai-chat form {
-  transform: translateY(16px) !important;
+  transform: none !important;
 }
 
 
@@ -776,12 +776,13 @@ html, body, #root, .sayai-app, .sayai-app main,
 .sayai-chat .flex-1.min-h-0.overflow-y-auto {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scrollbar-width: thin;
   scrollbar-color: #555 transparent;
 }
+/* Never animate the entire message list: it causes needless compositing on every update. */
 .sayai-chat .flex-1.min-h-0.overflow-y-auto > div {
-  animation: sayai-message-enter 220ms cubic-bezier(.2,.75,.25,1) both;
+  animation: none;
 }
 .sayai-chat form > div {
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
