@@ -703,10 +703,14 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (Visible on small screens) */}
+      {/* Mobile Bottom Navigation */}
       {!isMobileFrame && (
         <div className="block lg:hidden">
-          
+          <BottomNav
+            currentScreen={currentScreen}
+            onNavigate={setCurrentScreen}
+            onOpenPro={() => setCurrentScreen('pro')}
+          />
         </div>
       )}
 
