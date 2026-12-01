@@ -3,6 +3,7 @@ import { History, Search, Trash2, ArrowRight, MessageSquare, Calendar, Pencil, S
 import { ChatSession, ScreenType } from '../types';
 
 interface HistoryViewProps {
+  onNewChat: () => void;
   onNavigate: (screen: ScreenType) => void;
   sessions: ChatSession[];
   onSelectSession: (session: ChatSession) => void;
@@ -13,6 +14,7 @@ interface HistoryViewProps {
 }
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
+  onNewChat,
   onNavigate,
   sessions,
   onSelectSession,
@@ -90,7 +92,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           </div>
 
           <button
-            onClick={() => onNavigate('chat')}
+            onClick={() => { onNewChat(); onNavigate('chat'); }}
             className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-all shadow-md cursor-pointer"
           >
             <span>New Chat</span>
@@ -198,7 +200,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           </div>
         )}
         <div className="flex items-center justify-between">
-          <button onClick={() => { setIsSettingsMenuOpen(false); onNavigate('chat'); }} aria-label="New chat" title="New chat" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-black transition-colors hover:bg-[#e5e5e5]">
+          <button onClick={() => { setIsSettingsMenuOpen(false); onNewChat(); onNavigate('chat'); }} aria-label="New chat" title="New chat" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-black transition-colors hover:bg-[#e5e5e5]">
             <Pencil className="h-5 w-5" />
           </button>
           <button onClick={() => setIsSettingsMenuOpen(open => !open)} aria-label="Settings" title="Settings" aria-expanded={isSettingsMenuOpen} className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 transition-colors ${isSettingsMenuOpen ? 'bg-white/15 text-white' : 'bg-[#252525] text-[#d4d4d4] hover:bg-[#333333] hover:text-white'}`}>
