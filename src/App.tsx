@@ -347,14 +347,16 @@ export default function App() {
     setStorageReady(false);
     const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
     try {
-      const savedMessages = localStorage.getItem(`sayai:${scope}:messages`);
       const savedSessions = localStorage.getItem(`sayai:${scope}:sessions`);
       const savedActive = localStorage.getItem(`sayai:${scope}:active-session`);
-      const parsedMessages = savedMessages ? JSON.parse(savedMessages) : [];
+      const activeId = savedActive || `ses-${Date.now()}`;
+      const activeMessages = localStorage.getItem(`sayai:${scope}:session:${activeId}`)
+        || localStorage.getItem(`sayai:${scope}:messages`);
+      const parsedMessages = activeMessages ? JSON.parse(activeMessages) : [];
       const parsedSessions = savedSessions ? JSON.parse(savedSessions) : [];
       setMessages(Array.isArray(parsedMessages) ? parsedMessages : []);
       setSessions(Array.isArray(parsedSessions) ? parsedSessions : []);
-      setCurrentSessionId(savedActive || `ses-${Date.now()}`);
+      setCurrentSessionId(activeId);
     } catch {
       setMessages([]);
       setSessions([]);
@@ -367,11 +369,19 @@ export default function App() {
   useEffect(() => {
     if (!storageReady || !authReady) return;
     const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
-    try {
-      localStorage.setItem(`sayai:${scope}:active-session`, currentSessionId);
-      localStorage.setItem(`sayai:${scope}:messages`, JSON.stringify(messages.slice(-150)));
-      localStorage.setItem(`sayai:${scope}:sessions`, JSON.stringify(sessions.slice(0, 60)));
-    } catch {}
+    // Persist only the active conversation body. History stores compact metadata,
+    // avoiding the old 60 x 150-message JSON write on every chat update.
+    const saveTimer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(`sayai:${scope}:active-session`, currentSessionId);
+        localStorage.setItem(`sayai:${scope}:session:${currentSessionId}`, JSON.stringify(messages.slice(-150)));
+        const compactSessions = sessions.slice(0, 60).map(({ messages: _messages, ...session }) => session);
+        localStorage.setItem(`sayai:${scope}:sessions`, JSON.stringify(compactSessions));
+      } catch (error) {
+        console.warn('Could not persist SAY AI chat history:', error);
+      }
+    }, 220);
+    return () => window.clearTimeout(saveTimer);
   }, [storageReady, authReady, userProfile.id, currentSessionId, messages, sessions]);
   useEffect(() => {
     if (!storageReady || !authReady || !messages.length) return;
@@ -380,8 +390,8 @@ export default function App() {
       const latest = messages[messages.length - 1];
       const titleText = messages.find(message => message.sender === 'user')?.text || latest.text;
       const updatedSession: ChatSession = index >= 0
-        ? { ...prev[index], messages: messages.slice(-150), lastMessage: (latest.text || '').slice(0, 80), timestamp: Date.now(), timeAgo: 'Just now' }
-        : { id: currentSessionId, title: titleText.slice(0, 42) || 'New conversation', lastMessage: (latest.text || '').slice(0, 80), timestamp: Date.now(), timeAgo: 'Just now', category: 'General', messages: messages.slice(-150) };
+        ? { ...prev[index], messages: [], lastMessage: (latest.text || '').slice(0, 80), timestamp: Date.now(), timeAgo: 'Just now' }
+        : { id: currentSessionId, title: titleText.slice(0, 42) || 'New conversation', lastMessage: (latest.text || '').slice(0, 80), timestamp: Date.now(), timeAgo: 'Just now', category: 'General', messages: [] };
       const next = [...prev];
       if (index >= 0) next[index] = updatedSession;
       else next.unshift(updatedSession);
@@ -390,8 +400,16 @@ export default function App() {
   }, [messages, currentSessionId]);
 
   const handleOpenSession = (session: ChatSession) => {
+    const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
+    let restored: ChatMessage[] = [];
+    try {
+      const saved = localStorage.getItem(`sayai:${scope}:session:${session.id}`);
+      if (saved) restored = JSON.parse(saved);
+      else if (Array.isArray(session.messages)) restored = session.messages;
+      if (restored.length) localStorage.setItem(`sayai:${scope}:session:${session.id}`, JSON.stringify(restored.slice(-150)));
+    } catch { restored = Array.isArray(session.messages) ? session.messages : []; }
     setCurrentSessionId(session.id);
-    setMessages(Array.isArray(session.messages) ? session.messages : []);
+    setMessages(restored);
   };
 
   // Start a clean conversation while preserving the previous session in history.
@@ -666,10 +684,7 @@ export default function App() {
           <HistoryView
             onNavigate={setCurrentScreen}
             sessions={sessions}
-            onSelectSession={(ses) => {
-              setCurrentSessionId(ses.id);
-              setMessages(Array.isArray(ses.messages) ? ses.messages : []);
-            }}
+            onSelectSession={handleOpenSession}
             onDeleteSession={(id) => {
               setSessions((prev) => prev.filter((s) => s.id !== id));
               if (currentSessionId === id) {
