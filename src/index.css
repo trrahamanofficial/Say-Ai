@@ -1320,3 +1320,18 @@ body:has(.sayai-chat),
   background:#fff !important;
   background-color:#fff !important;
 }
+
+
+/* User-selected dashboard colors */
+.sayai-chat.sayai-screen {
+  background: var(--sayai-dashboard-bg, #f2f2f2) !important;
+  background-color: var(--sayai-dashboard-bg, #f2f2f2) !important;
+}
+.sayai-chat .sayai-reference-voice,
+.sayai-chat .sayai-reference-send {
+  background-color: var(--sayai-dashboard-accent, #3565e9) !important;
+}
+.sayai-app .sayai-nav-item.is-active,
+.sayai-app button:focus-visible {
+  outline-color: var(--sayai-dashboard-accent, #3565e9);
+}
