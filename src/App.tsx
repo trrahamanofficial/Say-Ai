@@ -76,6 +76,15 @@ export default function App() {
   });
 
   useEffect(() => {
+    try {
+      const bg = localStorage.getItem('sayai:dashboard-bg') || '#f2f2f2';
+      const accent = localStorage.getItem('sayai:dashboard-accent') || '#3565e9';
+      document.documentElement.style.setProperty('--sayai-dashboard-bg', bg);
+      document.documentElement.style.setProperty('--sayai-dashboard-accent', accent);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     const theme = userProfile.appearance.theme;
     const brightness = Math.min(110, Math.max(50, userProfile.appearance.brightness));
     document.documentElement.dataset.sayaiTheme = theme;
