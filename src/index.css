@@ -1095,3 +1095,49 @@ html, body, #root, .sayai-app, .sayai-app main,
   .sayai-chat .sayai-create-image-row { padding-bottom:1rem; }
   .sayai-chat .sayai-reference-composer { min-height:5.2rem !important; }
 }
+
+
+/* Screenshot correction: force the reference design above all legacy chat styles. */
+html:has(.sayai-chat), body:has(.sayai-chat), #root:has(.sayai-chat),
+.sayai-app:has(.sayai-chat), .sayai-app:has(.sayai-chat) main,
+.sayai-app:has(.sayai-chat) main.sayai-main-chat,
+.sayai-chat.sayai-screen,
+.sayai-chat .flex-1.min-h-0.overflow-y-auto {
+  background:#fff !important;
+  background-color:#fff !important;
+  background-image:none !important;
+  color:#111 !important;
+}
+.sayai-chat.sayai-screen { filter:none !important; opacity:1 !important; }
+.sayai-chat .sayai-reference-toolbar button:first-child,
+.sayai-chat .sayai-reference-toolbar button:last-child {
+  background:#fff !important;color:#111 !important;border:0 !important;
+  box-shadow:0 2px 14px rgba(0,0,0,.055) !important;
+}
+.sayai-chat .sayai-reference-toolbar button:nth-child(2) {
+  background:#fff0c8 !important;color:#9b854d !important;border:1px solid #ead8a5 !important;
+}
+.sayai-chat .sayai-reference-composer {
+  background:#fff !important;border:1px solid #eee !important;
+  box-shadow:0 2px 12px rgba(0,0,0,.045) !important;
+}
+.sayai-chat .sayai-reference-input,
+.sayai-chat form .sayai-reference-input,
+.sayai-chat .sayai-reference-composer input[type="text"] {
+  background:transparent !important;background-color:transparent !important;
+  background-image:none !important;color:#111 !important;
+  border:0 !important;box-shadow:none !important;
+}
+.sayai-chat .sayai-reference-input::placeholder {color:#171717 !important;opacity:1 !important;}
+.sayai-chat .sayai-composer-plus {
+  background:#fff !important;color:#111 !important;border:0 !important;
+  font-size:2.35rem !important;font-weight:300 !important;
+}
+.sayai-chat .sayai-reference-voice {
+  display:flex !important;visibility:visible !important;opacity:1 !important;
+  background:#3164df !important;color:#fff !important;border:0 !important;
+}
+.sayai-chat .sayai-reference-send {display:none !important;}
+.sayai-chat .sayai-create-image-button {
+  background:#f6f6f6 !important;color:#222 !important;border:0 !important;
+}
