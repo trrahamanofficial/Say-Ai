@@ -789,7 +789,7 @@ export default function App() {
   if (!isAuthenticated) return <AuthView />;
 
   return (
-    <div className="sayai-app min-h-screen bg-[#07121b] text-white flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-100">
+    <div className={`sayai-app min-h-screen ${currentScreen === 'chat' ? 'bg-[#f2f2f2] text-[#111]' : 'bg-[#07121b] text-white'} flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-100`}>
       {/* Main Container Layout */}
       <div className="flex-1 flex overflow-hidden">
         {/* Center Canvas Area */}
