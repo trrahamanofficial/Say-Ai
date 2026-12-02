@@ -397,7 +397,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain', backgroundColor: 'var(--sayai-dashboard-bg, #f2f2f2)', color: 'var(--sayai-dashboard-text, #111)' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[100dvh] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-0">
       <div className="sayai-reference-toolbar absolute top-0 left-0 z-30 flex h-20 w-full shrink-0 items-center justify-between px-4 pointer-events-none">
         <button type="button" onClick={() => onNavigate('history')} className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-sm" aria-label="Open menu" title="Menu">
-          <span className="text-2xl leading-none">☰</span>
+          <span className="text-2xl leading-none inline-block scale-[0.3]">☰</span>
         </button>
         <button type="button" onClick={() => onNavigate('settings')} className="pointer-events-auto rounded-full border border-[#ead8a5] bg-[#fff0c8] px-6 py-2 text-lg font-medium text-[#9b854d] shadow-sm" aria-label="Pro options">
           👑 Pro
