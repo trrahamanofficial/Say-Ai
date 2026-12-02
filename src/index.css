@@ -1269,3 +1269,15 @@ html:has(.sayai-chat), body:has(.sayai-chat), #root:has(.sayai-chat),
   }
   .sayai-chat .sayai-reference-composer .sayai-voice-bars {transform:scale(.82);}
 }
+
+
+/* Final visible size reduction: scale the entire composer as one unit on phones. */
+@media (max-width: 640px) {
+  .sayai-chat form.sayai-reference-composer {
+    transform: scale(.88) !important;
+    transform-origin: center bottom !important;
+    width: 113.64% !important;
+    margin-left: -6.82% !important;
+    margin-bottom: .35rem !important;
+  }
+}
