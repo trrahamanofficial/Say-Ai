@@ -46,6 +46,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setBrightness(userProfile.appearance.brightness);
   }, [userProfile.appearance.theme, userProfile.appearance.brightness]);
   const [activeModal, setActiveModal] = useState<string | null>(null);
+  const [dashboardBg, setDashboardBg] = useState(() => localStorage.getItem('sayai:dashboard-bg') || '#f2f2f2');
+  const [dashboardAccent, setDashboardAccent] = useState(() => localStorage.getItem('sayai:dashboard-accent') || '#3565e9');
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--sayai-dashboard-bg', dashboardBg);
+    document.documentElement.style.setProperty('--sayai-dashboard-accent', dashboardAccent);
+    localStorage.setItem('sayai:dashboard-bg', dashboardBg);
+    localStorage.setItem('sayai:dashboard-accent', dashboardAccent);
+  }, [dashboardBg, dashboardAccent]);
 
   const handleToggleDark = () => {
     const next = !darkMode;
@@ -185,6 +194,43 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onChange={(e) => handleBrightnessChange(Number(e.target.value))}
             className="w-full accent-purple-500 cursor-pointer"
           />
+        </div>
+      </div>
+
+      {/* Dashboard color customization */}
+      <div className="rounded-2xl p-4 bg-[#0a0e2a]/80 border border-purple-900/30 space-y-4">
+        <div className="flex items-center gap-2 text-slate-300 text-sm font-bold pb-2 border-b border-purple-900/20">
+          <Sliders className="w-4 h-4 text-purple-400" />
+          <span>Dashboard Colors</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm text-white font-medium">Background color</p>
+            <p className="text-xs text-slate-400">Choose the main dashboard background</p>
+          </div>
+          <input aria-label="Dashboard background color" type="color" value={dashboardBg} onChange={e => setDashboardBg(e.target.value)} className="w-12 h-10 rounded-lg border-0 bg-transparent cursor-pointer" />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm text-white font-medium">Accent color</p>
+            <p className="text-xs text-slate-400">Buttons, highlights and active controls</p>
+          </div>
+          <input aria-label="Dashboard accent color" type="color" value={dashboardAccent} onChange={e => setDashboardAccent(e.target.value)} className="w-12 h-10 rounded-lg border-0 bg-transparent cursor-pointer" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { name: 'Ash', bg: '#f2f2f2', accent: '#3565e9' },
+            { name: 'White', bg: '#ffffff', accent: '#2563eb' },
+            { name: 'Black', bg: '#111827', accent: '#8b5cf6' },
+            { name: 'Navy', bg: '#071522', accent: '#22c5cf' },
+            { name: 'Cream', bg: '#f5efe3', accent: '#b7791f' },
+            { name: 'Mint', bg: '#e7f5ef', accent: '#16866a' }
+          ].map(p => (
+            <button key={p.name} type="button" onClick={() => { setDashboardBg(p.bg); setDashboardAccent(p.accent); }} className="px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-500/30 text-white" style={{ backgroundColor: p.bg, color: ['#ffffff','#f2f2f2','#f5efe3','#e7f5ef'].includes(p.bg) ? '#172033' : '#ffffff' }}>
+              {p.name}
+            </button>
+          ))}
+          <button type="button" onClick={() => { setDashboardBg('#f2f2f2'); setDashboardAccent('#3565e9'); }} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700 text-white">Reset</button>
         </div>
       </div>
 
