@@ -1295,3 +1295,28 @@ html:has(.sayai-chat), body:has(.sayai-chat),
   background-color:#f2f2f2 !important;
   background-image:none !important;
 }
+
+
+/* Force the ash background on the actual app canvas and chat page containers. */
+html:has(.sayai-chat),
+body:has(.sayai-chat),
+#root:has(.sayai-chat),
+#root:has(.sayai-chat) > .sayai-app,
+.sayai-app:has(.sayai-chat),
+.sayai-app:has(.sayai-chat) > .flex-1,
+.sayai-app:has(.sayai-chat) main,
+.sayai-app:has(.sayai-chat) main.sayai-main,
+.sayai-app:has(.sayai-chat) main.sayai-main-chat,
+.sayai-app:has(.sayai-chat) main > div,
+.sayai-chat,
+.sayai-chat.sayai-screen,
+.sayai-chat .flex-1.min-h-0.overflow-y-auto {
+  background:#f2f2f2 !important;
+  background-color:#f2f2f2 !important;
+  background-image:none !important;
+  color:#111 !important;
+}
+.sayai-chat .sayai-reference-composer {
+  background:#fff !important;
+  background-color:#fff !important;
+}
