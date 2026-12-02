@@ -1281,3 +1281,17 @@ html:has(.sayai-chat), body:has(.sayai-chat), #root:has(.sayai-chat),
     margin-bottom: .35rem !important;
   }
 }
+
+
+/* Set the SAY AI chat dashboard canvas to a soft ash-grey background. */
+html:has(.sayai-chat), body:has(.sayai-chat),
+#root:has(.sayai-chat),
+.sayai-app:has(.sayai-chat),
+.sayai-app:has(.sayai-chat) main,
+.sayai-app:has(.sayai-chat) main.sayai-main-chat,
+.sayai-chat.sayai-screen,
+.sayai-chat .flex-1.min-h-0.overflow-y-auto {
+  background:#f2f2f2 !important;
+  background-color:#f2f2f2 !important;
+  background-image:none !important;
+}
