@@ -1251,21 +1251,21 @@ html:has(.sayai-chat), body:has(.sayai-chat), #root:has(.sayai-chat),
 @media(max-width:640px) {
   .sayai-chat .sayai-reference-composer,
   .sayai-chat form.sayai-reference-composer {
-    height:5.6rem !important;
-    min-height:5.6rem !important;
-    max-height:5.6rem !important;
+    height:5.1rem !important;
+    min-height:5.1rem !important;
+    max-height:5.1rem !important;
     padding:.35rem .45rem .35rem .6rem !important;
     gap:.55rem !important;
   }
   .sayai-chat .sayai-reference-composer input[type="text"],
   .sayai-chat form.sayai-reference-composer input.sayai-reference-input {
-    font-size:1.65rem !important;
+    font-size:1.5rem !important;
   }
   .sayai-chat .sayai-reference-composer .sayai-composer-plus {
-    flex-basis:3.25rem !important;width:3.25rem !important;height:3.25rem !important;font-size:3.1rem !important;
+    flex-basis:2.9rem !important;width:2.9rem !important;height:2.9rem !important;font-size:2.8rem !important;
   }
   .sayai-chat .sayai-reference-composer .sayai-reference-voice {
-    flex-basis:4.35rem !important;width:4.35rem !important;height:4.35rem !important;
+    flex-basis:3.9rem !important;width:3.9rem !important;height:3.9rem !important;
   }
   .sayai-chat .sayai-reference-composer .sayai-voice-bars {transform:scale(.82);}
 }
