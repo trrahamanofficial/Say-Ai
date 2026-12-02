@@ -164,18 +164,22 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate, systemHealth, 
         <div className="space-y-2">
           <div className="flex justify-between text-sm"><label htmlFor="menu-circle-size">Circle size</label><b>{menuButtonSize}px</b></div>
           <input id="menu-circle-size" type="range" min="1" max="90" value={menuButtonSize} onChange={e=>setMenuButtonSize(Number(e.target.value))} className="w-full accent-indigo-500"/>
+          <div className="flex justify-between text-[10px] admin-muted"><span>1px</span><span>90px</span></div>
         </div>
         <div className="space-y-2">
           <div className="flex justify-between text-sm"><label htmlFor="menu-icon-size">☰ icon size</label><b>{menuIconSize}px</b></div>
           <input id="menu-icon-size" type="range" min="1" max="90" value={menuIconSize} onChange={e=>setMenuIconSize(Number(e.target.value))} className="w-full accent-indigo-500"/>
+          <div className="flex justify-between text-[10px] admin-muted"><span>1px</span><span>90px</span></div>
         </div>
         <div className="space-y-2">
           <div className="flex justify-between text-sm"><label htmlFor="menu-left">Horizontal position (left)</label><b>{menuLeft}px</b></div>
           <input id="menu-left" type="range" min="1" max="90" value={menuLeft} onChange={e=>setMenuLeft(Number(e.target.value))} className="w-full accent-indigo-500"/>
+          <div className="flex justify-between text-[10px] admin-muted"><span>1px</span><span>90px</span></div>
         </div>
         <div className="space-y-2">
           <div className="flex justify-between text-sm"><label htmlFor="menu-top">Vertical position (top)</label><b>{menuTop}px</b></div>
           <input id="menu-top" type="range" min="1" max="90" value={menuTop} onChange={e=>setMenuTop(Number(e.target.value))} className="w-full accent-indigo-500"/>
+          <div className="flex justify-between text-[10px] admin-muted"><span>1px</span><span>90px</span></div>
         </div>
         <div className="flex items-center justify-between gap-3 rounded-xl border border-current/10 p-3">
           <div className="flex items-center gap-3">
