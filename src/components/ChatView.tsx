@@ -186,6 +186,23 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onSwipeFinish
 }) => {
   const [inputText, setInputText] = useState('');
+  const [menuSettings, setMenuSettings] = useState({ buttonSize: 26, iconSize: 10, left: 16, top: 16 });
+
+  // Read the saved admin controls whenever the chat screen mounts.
+  useEffect(() => {
+    const read = (key: string, fallback: number) => {
+      const raw = window.localStorage.getItem(key);
+      if (raw === null) return fallback;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : fallback;
+    };
+    setMenuSettings({
+      buttonSize: read('sayai:menu-button-size', 26),
+      iconSize: read('sayai:menu-icon-size', 10),
+      left: read('sayai:menu-left', 16),
+      top: read('sayai:menu-top', 16)
+    });
+  }, []);
   const [isListening, setIsListening] = useState(false);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
@@ -396,8 +413,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   return (
     <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain', backgroundColor: 'var(--sayai-dashboard-bg, #f2f2f2)', color: 'var(--sayai-dashboard-text, #111)' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[100dvh] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-0">
       <div className="sayai-reference-toolbar absolute top-0 left-0 z-30 flex h-20 w-full shrink-0 items-center justify-between px-4 pointer-events-none">
-        <button type="button" onClick={() => onNavigate('history')} style={{ width: 'var(--sayai-menu-button-size, 26px)', height: 'var(--sayai-menu-button-size, 26px)', position: 'absolute', left: 'var(--sayai-menu-left, 16px)', top: 'var(--sayai-menu-top, 16px)' }} className="pointer-events-auto inline-flex items-center justify-center rounded-full bg-white text-black shadow-sm" aria-label="Open menu" title="Menu">
-          <span style={{ fontSize: 'var(--sayai-menu-icon-size, 10px)', lineHeight: 1 }} className="inline-block">☰</span>
+        <button type="button" onClick={() => onNavigate('history')} style={{ width: menuSettings.buttonSize + 'px', height: menuSettings.buttonSize + 'px', position: 'absolute', left: menuSettings.left + 'px', top: menuSettings.top + 'px' }} className="pointer-events-auto inline-flex items-center justify-center rounded-full bg-white text-black shadow-sm" aria-label="Open menu" title="Menu">
+          <span style={{ fontSize: menuSettings.iconSize + 'px', lineHeight: 1 }} className="inline-block">☰</span>
         </button>
         <button type="button" onClick={() => onNavigate('settings')} className="pointer-events-auto rounded-full border border-[#ead8a5] bg-[#fff0c8] px-6 py-2 text-lg font-medium text-[#9b854d] shadow-sm" aria-label="Pro options">
           👑 Pro
