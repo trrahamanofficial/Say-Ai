@@ -1023,3 +1023,75 @@ html, body, #root, .sayai-app, .sayai-app main,
   content-visibility: auto;
   contain-intrinsic-size: auto 88px;
 }
+
+
+/* Reference-matched SAY AI mobile chat dashboard */
+.sayai-app:has(.sayai-chat) { background:#fff !important; color:#111 !important; }
+.sayai-app:has(.sayai-chat) main.sayai-main-chat { background:#fff !important; }
+.sayai-chat.sayai-screen {
+  background:#fff !important;
+  color:#111 !important;
+  height:100dvh !important;
+  max-height:100dvh !important;
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 1.25rem max(1.1rem, env(safe-area-inset-bottom, 0px)) !important;
+}
+.sayai-chat .sayai-reference-toolbar { height:5.5rem !important; padding-inline:.25rem !important; }
+.sayai-chat .sayai-reference-toolbar button { border:0 !important; color:#111 !important; }
+.sayai-chat .sayai-reference-toolbar button:first-child,
+.sayai-chat .sayai-reference-toolbar button:last-child { width:3.35rem !important;height:3.35rem !important;border-radius:50% !important;background:#fff !important;box-shadow:0 2px 14px rgba(0,0,0,.055) !important; }
+.sayai-chat .sayai-reference-toolbar button:nth-child(2) { background:#fff0c8 !important;border:1px solid #ead8a5 !important;color:#a28b52 !important;border-radius:999px !important; }
+.sayai-chat .flex-1.min-h-0.overflow-y-auto {
+  background:#fff !important;
+  color:#111 !important;
+  padding-top:5.7rem !important;
+  padding-bottom:1rem !important;
+}
+.sayai-chat .sayai-chat-message-item > div[class*="rounded-"] { color:#111 !important;background:#f1f1f1 !important;border:0 !important;box-shadow:none !important; }
+.sayai-chat .sayai-chat-message-item > div[class*="rounded-"][class*="from-sky-"] { background:#ededed !important;color:#111 !important; }
+.sayai-chat .sayai-create-image-row { flex:0 0 auto;width:100%;display:flex;align-items:center;justify-content:flex-start;padding:0 0 1rem 0; }
+.sayai-chat .sayai-create-image-button { display:inline-flex;align-items:center;gap:.7rem;padding:.8rem 1rem;background:#f6f6f6;border:0;border-radius:.35rem;color:#222;font-size: .95rem; }
+.sayai-chat .sayai-reference-composer {
+  flex:0 0 auto !important;
+  width:100% !important;
+  min-height:5.2rem !important;
+  margin:0 !important;
+  padding:.45rem .55rem .45rem .65rem !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:.65rem !important;
+  position:relative !important;
+  border:1px solid #eee !important;
+  border-radius:2.1rem !important;
+  background:#fff !important;
+  box-shadow:0 2px 12px rgba(0,0,0,.045) !important;
+}
+.sayai-chat .sayai-reference-composer .sayai-composer-plus {
+  width:2.8rem;height:2.8rem;flex:0 0 2.8rem;border:0;background:transparent;color:#111;font-size:2.35rem;font-weight:300;line-height:1;border-radius:50%;
+}
+.sayai-chat .sayai-reference-input {
+  flex:1 1 auto !important;min-width:0 !important;width:100% !important;
+  border:0 !important;outline:0 !important;background:transparent !important;
+  color:#111 !important;font-size:1.25rem !important;padding:.5rem 0 !important;
+}
+.sayai-chat .sayai-reference-input::placeholder { color:#171717 !important;opacity:1 !important; }
+.sayai-chat .sayai-reference-voice {
+  width:3.55rem;height:3.55rem;flex:0 0 3.55rem;border:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:#3164df;color:#fff;
+}
+.sayai-chat .sayai-voice-bars { height:1.45rem;display:flex;align-items:center;gap:3px; }
+.sayai-chat .sayai-voice-bars i { display:block;width:3px;border-radius:5px;background:#fff;height:8px; }
+.sayai-chat .sayai-voice-bars i:nth-child(2),.sayai-chat .sayai-voice-bars i:nth-child(4) {height:15px}
+.sayai-chat .sayai-voice-bars i:nth-child(3) {height:21px}
+.sayai-chat .sayai-reference-send { display:none !important;width:2.8rem;height:2.8rem;flex:0 0 2.8rem;border:0;border-radius:50%;background:#111;color:#fff;align-items:center;justify-content:center; }
+.sayai-chat .sayai-reference-composer:has(input:not(:placeholder-shown)) .sayai-reference-send { display:flex !important; }
+.sayai-chat .sayai-reference-composer:has(input:not(:placeholder-shown)) .sayai-reference-voice { display:none !important; }
+.sayai-chat .sayai-composer-menu { position:absolute;left:.5rem;bottom:5.3rem;z-index:60;padding:.5rem;background:#fff;border:1px solid #eee;border-radius:1rem;box-shadow:0 8px 30px rgba(0,0,0,.14); }
+.sayai-chat .sayai-composer-menu button { display:flex;align-items:center;gap:.65rem;padding:.8rem 1rem;width:100%;white-space:nowrap;color:#222; }
+.sayai-chat .sayai-reference-attachments { position:absolute;left:.8rem;right:.8rem;bottom:calc(100% + .4rem);display:flex;flex-wrap:wrap;gap:.35rem;color:#333;font-size:.75rem; }
+.sayai-chat .sayai-reference-attachments span { background:#f2f2f2;padding:.3rem .55rem;border-radius:.6rem; }
+.sayai-chat .sayai-reference-attachments button { margin-left:.4rem; }
+@media(max-width:640px) {
+  .sayai-chat.sayai-screen { padding-inline:1.25rem !important; }
+  .sayai-chat .sayai-create-image-row { padding-bottom:1rem; }
+  .sayai-chat .sayai-reference-composer { min-height:5.2rem !important; }
+}
