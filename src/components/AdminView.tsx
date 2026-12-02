@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, ArrowUpRight, Bot, CheckCircle2, CircleAlert, Cpu, Database, Gauge, KeyRound, LayoutDashboard, RefreshCw, ShieldCheck, Users, Workflow } from 'lucide-react';
+import { Activity, ArrowUpRight, Bot, CheckCircle2, CircleAlert, Cpu, Database, Gauge, KeyRound, LayoutDashboard, RefreshCw, ShieldCheck, Users, Workflow, Sliders } from 'lucide-react';
 import { ScreenType, SystemHealth, UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 
@@ -10,7 +10,7 @@ interface AdminViewProps {
 }
 type LiveUser = { id: string; name: string; email: string; role: string; plan: string; joined_at: string; last_seen_at: string | null; is_active: boolean };
 type LiveMetrics = { total_users: number; active_users: number; users: LiveUser[] };
-type Tab = 'overview' | 'users' | 'logs';
+type Tab = 'overview' | 'users' | 'logs' | 'interface';
 type AdminEvent = { id: number; actor_id: string | null; action: string; details: Record<string, unknown>; created_at: string };
 const count = (value: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0);
 const date = (value?: string | null) => value ? new Date(value).toLocaleString() : '—';
@@ -24,6 +24,22 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate, systemHealth, 
   const [events, setEvents] = useState<AdminEvent[]>([]);
   const [activityError, setActivityError] = useState('');
   const [activityLoading, setActivityLoading] = useState(false);
+  const [menuButtonSize, setMenuButtonSize] = useState(() => Number(localStorage.getItem('sayai:menu-button-size')) || 26);
+  const [menuIconSize, setMenuIconSize] = useState(() => Number(localStorage.getItem('sayai:menu-icon-size')) || 10);
+  const [menuLeft, setMenuLeft] = useState(() => Number(localStorage.getItem('sayai:menu-left')) || 16);
+  const [menuTop, setMenuTop] = useState(() => Number(localStorage.getItem('sayai:menu-top')) || 16);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--sayai-menu-button-size', menuButtonSize + 'px');
+    root.style.setProperty('--sayai-menu-icon-size', menuIconSize + 'px');
+    root.style.setProperty('--sayai-menu-left', menuLeft + 'px');
+    root.style.setProperty('--sayai-menu-top', menuTop + 'px');
+    localStorage.setItem('sayai:menu-button-size', String(menuButtonSize));
+    localStorage.setItem('sayai:menu-icon-size', String(menuIconSize));
+    localStorage.setItem('sayai:menu-left', String(menuLeft));
+    localStorage.setItem('sayai:menu-top', String(menuTop));
+  }, [menuButtonSize, menuIconSize, menuLeft, menuTop]);
 
   const loadMetrics = async () => {
     if (!supabase || currentUser.role !== 'admin') return;
@@ -77,7 +93,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate, systemHealth, 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16}/> },
     { id: 'users', label: 'Users', icon: <Users size={16}/> },
-    { id: 'logs', label: 'Activity', icon: <Activity size={16}/> }
+    { id: 'logs', label: 'Activity', icon: <Activity size={16}/> },
+    { id: 'interface', label: 'Interface', icon: <Sliders size={16}/> }
   ];
   const statCards = [
     { label: 'Total accounts', value: count(metrics.total_users), note: 'Registered profiles', icon: <Users size={18}/>, status: 'neutral' },
@@ -138,6 +155,36 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate, systemHealth, 
         <div className="admin-muted text-[11px] px-1">{loading ? 'Updating live metrics…' : lastUpdated ? 'Metrics last updated at ' + lastUpdated : 'Metrics have not loaded yet.'}</div>
         {error && <div className="admin-alert rounded-xl p-3 text-sm"><CircleAlert size={16} className="inline mr-2"/>{error}</div>}
       </>}
+
+      {tab === 'interface' && <section className="admin-panel rounded-2xl p-5 sm:p-6 space-y-5">
+        <div>
+          <h2 className="font-bold text-base">Chat menu button controls</h2>
+          <p className="admin-muted text-xs mt-1">Change the ☰ circle size, icon size and its position. Changes save automatically and apply to the chat screen.</p>
+        </div>
+        <div className="space-y-2">
+          <div className="flex justify-between text-sm"><label htmlFor="menu-circle-size">Circle size</label><b>{menuButtonSize}px</b></div>
+          <input id="menu-circle-size" type="range" min="20" max="56" value={menuButtonSize} onChange={e=>setMenuButtonSize(Number(e.target.value))} className="w-full accent-indigo-500"/>
+        </div>
+        <div className="space-y-2">
+          <div className="flex justify-between text-sm"><label htmlFor="menu-icon-size">☰ icon size</label><b>{menuIconSize}px</b></div>
+          <input id="menu-icon-size" type="range" min="8" max="32" value={menuIconSize} onChange={e=>setMenuIconSize(Number(e.target.value))} className="w-full accent-indigo-500"/>
+        </div>
+        <div className="space-y-2">
+          <div className="flex justify-between text-sm"><label htmlFor="menu-left">Horizontal position (left)</label><b>{menuLeft}px</b></div>
+          <input id="menu-left" type="range" min="0" max="80" value={menuLeft} onChange={e=>setMenuLeft(Number(e.target.value))} className="w-full accent-indigo-500"/>
+        </div>
+        <div className="space-y-2">
+          <div className="flex justify-between text-sm"><label htmlFor="menu-top">Vertical position (top)</label><b>{menuTop}px</b></div>
+          <input id="menu-top" type="range" min="0" max="60" value={menuTop} onChange={e=>setMenuTop(Number(e.target.value))} className="w-full accent-indigo-500"/>
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-current/10 p-3">
+          <div className="flex items-center gap-3">
+            <div style={{width:menuButtonSize,height:menuButtonSize}} className="rounded-full bg-white text-black flex items-center justify-center shadow-sm"><span style={{fontSize:menuIconSize,lineHeight:1}}>☰</span></div>
+            <span className="admin-muted text-xs">Live preview</span>
+          </div>
+          <button type="button" onClick={()=>{setMenuButtonSize(26);setMenuIconSize(10);setMenuLeft(16);setMenuTop(16);}} className="admin-secondary rounded-lg px-3 py-2 text-xs font-semibold">Reset position & size</button>
+        </div>
+      </section>}
 
       {tab === 'users' && <section className="admin-panel rounded-2xl overflow-hidden">
         <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b"><div><h2 className="font-bold">User accounts</h2><p className="admin-muted text-xs mt-1">Live records returned by the protected admin metrics function.</p></div><span className="admin-pill">{metrics.users.length} loaded</span></div>
