@@ -395,36 +395,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   return (
     <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-[100dvh] max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-0">
-      <div className="absolute top-3 left-0 z-30 flex h-12 w-full shrink-0 items-center justify-start px-2 pointer-events-none bg-transparent">
-        <button
-          type="button"
-          onClick={() => { setInputText(''); onNewChat(); }}
-          className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-cyan-300/30 bg-[#102b40]/95 text-cyan-100 shadow-[0_3px_12px_rgba(34,211,238,.12)] hover:bg-[#16435a] active:scale-95 transition-all"
-          aria-label="Start a new chat"
-          title="New chat"
-        >
-          <Plus className="h-5 w-5" />
+      <div className="sayai-reference-toolbar absolute top-0 left-0 z-30 flex h-20 w-full shrink-0 items-center justify-between px-4 pointer-events-none">
+        <button type="button" onClick={() => onNavigate('history')} className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-sm" aria-label="Open menu" title="Menu">
+          <span className="text-2xl leading-none">☰</span>
         </button>
-        <div className="pointer-events-auto ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('history')}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#242424]/95 text-white shadow-sm hover:bg-[#333333] active:scale-95 transition-all"
-            aria-label="Open chat history"
-            title="Chat history"
-          >
-            <History className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('settings')}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#242424]/95 text-white shadow-sm hover:bg-[#333333] active:scale-95 transition-all"
-            aria-label="Open settings"
-            title="Settings"
-          >
-            <SettingsIcon className="h-5 w-5" />
-          </button>
-        </div>
+        <button type="button" onClick={() => onNavigate('settings')} className="pointer-events-auto rounded-full border border-[#ead8a5] bg-[#fff0c8] px-6 py-2 text-lg font-medium text-[#9b854d] shadow-sm" aria-label="Pro options">
+          👑 Pro
+        </button>
+        <button type="button" onClick={() => { setInputText(''); onNewChat(); }} className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-sm" aria-label="New chat" title="New chat">
+          <MessageSquare className="h-6 w-6" />
+        </button>
       </div>
 
       <ChatMessageList
@@ -454,33 +434,28 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </div>
       </div>
 
-      {/* Composer Input Bar matching Image 4 & Image 1 left */}
-      <form onSubmit={handleSend} className="pt-1 pb-[env(safe-area-inset-bottom)] relative z-20">
+      {/* Screenshot-matched composer */}
+      <div className="sayai-create-image-row">
+        <button type="button" onClick={() => { setImageMode(true); setInputText(v => v || 'Create an image of '); }} className="sayai-create-image-button">
+          <ImagePlus className="h-5 w-5" /> <span>Create an image</span>
+        </button>
+      </div>
+      <form onSubmit={handleSend} className="sayai-reference-composer relative z-20">
         <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={handleFilesSelected} />
-        <div className="relative rounded-[1.45rem] bg-[#0b1a2a]/95 border border-cyan-300/20 p-2 flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,.22)] focus-within:border-cyan-300/55 transition-all">
-          <div className="relative flex-shrink-0">
-            <button type="button" onClick={() => setPlusMenuOpen(v => !v)} title="More options" aria-label="More options" className="w-10 h-10 rounded-full border border-purple-400/30 bg-purple-950/70 text-purple-200 flex items-center justify-center"><Plus className="w-5 h-5" /></button>
-            {plusMenuOpen && <div className="absolute bottom-12 left-0 z-40 w-52 rounded-2xl border border-purple-400/25 bg-[#101a31] p-2 shadow-2xl">
-              <button type="button" onClick={() => { setPlusMenuOpen(false); setImageMode(true); setInputText(v => v || 'Create a realistic photo of '); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-white hover:bg-purple-500/15"><ImagePlus className="h-5 w-5 text-fuchsia-300" /><span><b className="block">Create photo</b><small className="text-slate-400">Generate from your prompt</small></span></button>
-              <button type="button" onClick={() => { setPlusMenuOpen(false); fileInputRef.current?.click(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-white hover:bg-cyan-500/10"><Paperclip className="h-5 w-5 text-cyan-300" /><span><b className="block">Upload photo/video</b><small className="text-slate-400">Choose from gallery</small></span></button>
-            </div>}
-          </div>
-          <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder={imageMode ? 'Describe the photo you want…' : isListening ? 'Listening to your voice...' : 'Message SAY AI…'} disabled={isLoading} className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none px-1 py-2" />
-          <button type="button" onClick={toggleListening} aria-label="Voice input" className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${isListening ? 'bg-red-500 text-white animate-pulse' : 'text-slate-400 hover:text-cyan-300'}`}><Mic className="w-4 h-4" /></button>
-          <button type="submit" disabled={(!inputText.trim() && attachments.length === 0) || isLoading} aria-label="Send message" className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-600 to-indigo-600 disabled:opacity-40 flex items-center justify-center text-white shadow-[0_0_16px_rgba(168,85,247,0.6)] active:scale-95 flex-shrink-0"><Send className="w-4 h-4 ml-0.5" /></button>
-        </div>
-        {imageMode && <div className="px-3 pt-2 text-xs text-fuchsia-200">✨ Photo generation mode is on <button type="button" onClick={() => setImageMode(false)} className="ml-2 underline text-slate-300">Cancel</button></div>}
-        {(attachments.length > 0 || attachmentError) && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 px-2">
-            {attachments.map((file, index) => (
-              <span key={index} className="inline-flex max-w-full items-center gap-1 rounded-lg border border-cyan-300/20 bg-[#10263a] px-2 py-1 text-[11px] text-cyan-100">
-                <span className="max-w-[180px] truncate">{file.name}</span>
-                <button type="button" onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))} className="ml-1 text-slate-300" aria-label="Remove attachment">×</button>
-              </span>
-            ))}
-            {attachmentError && <span className="text-xs text-rose-300">{attachmentError}</span>}
-          </div>
-        )}
+        <button type="button" onClick={() => setPlusMenuOpen(v => !v)} title="More options" aria-label="More options" className="sayai-composer-plus">+</button>
+        {plusMenuOpen && <div className="sayai-composer-menu">
+          <button type="button" onClick={() => { setPlusMenuOpen(false); setImageMode(true); setInputText(v => v || 'Create an image of '); }}><ImagePlus className="h-5 w-5" /> Create an image</button>
+          <button type="button" onClick={() => { setPlusMenuOpen(false); fileInputRef.current?.click(); }}><Paperclip className="h-5 w-5" /> Upload photo/video</button>
+        </div>}
+        <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder={imageMode ? 'Describe the image you want…' : isListening ? 'Listening…' : 'Ask SAY…'} disabled={isLoading} className="sayai-reference-input" />
+        <button type="button" onClick={toggleListening} aria-label="Voice input" className={`sayai-reference-voice ${isListening ? 'is-listening' : ''}`}>
+          <span className="sayai-voice-bars"><i></i><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button type="submit" disabled={(!inputText.trim() && attachments.length === 0) || isLoading} aria-label="Send message" className="sayai-reference-send"><Send className="h-5 w-5" /></button>
+        {(attachments.length > 0 || attachmentError) && <div className="sayai-reference-attachments">
+          {attachments.map((file, index) => <span key={index}>{file.name}<button type="button" onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}>×</button></span>)}
+          {attachmentError && <small>{attachmentError}</small>}
+        </div>}
       </form>
     </div>
   );
