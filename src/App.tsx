@@ -341,32 +341,68 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  // Restore chat data into an account-specific local store after authentication resolves.
+  // Restore local chat history first, then merge the signed-in user's private cloud history.
   useEffect(() => {
     if (!authReady) return;
+    let cancelled = false;
     setStorageReady(false);
     const scope = userProfile.id && userProfile.id !== 'guest' ? userProfile.id : 'guest';
+    let localSessions: ChatSession[] = [];
+    let localMessages: ChatMessage[] = [];
+    let activeId = `ses-${Date.now()}`;
     try {
       const savedSessions = localStorage.getItem(`sayai:${scope}:sessions`)
         ?? (scope === 'guest' ? localStorage.getItem('sayai:sessions') : null);
       const savedActive = localStorage.getItem(`sayai:${scope}:active-session`)
         ?? (scope === 'guest' ? localStorage.getItem('sayai:active-session') : null);
-      const activeId = savedActive || `ses-${Date.now()}`;
-      const activeMessages = localStorage.getItem(`sayai:${scope}:session:${activeId}`)
+      activeId = savedActive || activeId;
+      const activeBody = localStorage.getItem(`sayai:${scope}:session:${activeId}`)
         || localStorage.getItem(`sayai:${scope}:messages`)
         || (scope === 'guest' ? localStorage.getItem('sayai:messages') : null);
-      const parsedMessages = activeMessages ? JSON.parse(activeMessages) : [];
+      const parsed = activeBody ? JSON.parse(activeBody) : [];
       const parsedSessions = savedSessions ? JSON.parse(savedSessions) : [];
-      setMessages(Array.isArray(parsedMessages) ? parsedMessages : []);
-      setSessions(Array.isArray(parsedSessions) ? parsedSessions : []);
-      setCurrentSessionId(activeId);
+      localMessages = Array.isArray(parsed) ? parsed : [];
+      localSessions = Array.isArray(parsedSessions) ? parsedSessions : [];
     } catch {
-      setMessages([]);
-      setSessions([]);
-      setCurrentSessionId(`ses-${Date.now()}`);
+      localSessions = [];
+      localMessages = [];
     }
-    setStorageReady(true);
-  }, [authReady, userProfile.id]);
+
+    const restore = async () => {
+      let mergedSessions = localSessions;
+      let activeMessages = localMessages;
+      if (isAuthenticated && supabase && scope !== 'guest') {
+        try {
+          const { data, error } = await supabase
+            .from('say_ai_chat_history')
+            .select('sessions')
+            .eq('user_id', scope)
+            .maybeSingle();
+          if (error) throw error;
+          const cloudSessions = Array.isArray(data?.sessions) ? data.sessions as ChatSession[] : [];
+          const byId = new Map<string, ChatSession>();
+          cloudSessions.forEach(session => byId.set(session.id, session));
+          localSessions.forEach(session => byId.set(session.id, { ...byId.get(session.id), ...session }));
+          mergedSessions = Array.from(byId.values())
+            .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))
+            .slice(0, 60);
+          const cloudActive = cloudSessions.find(session => session.id === activeId);
+          if (!activeMessages.length && Array.isArray(cloudActive?.messages)) {
+            activeMessages = cloudActive.messages.slice(-150);
+          }
+        } catch (error) {
+          console.warn('Could not restore SAY AI cloud chat history; keeping local history:', error);
+        }
+      }
+      if (cancelled) return;
+      setMessages(activeMessages);
+      setSessions(mergedSessions);
+      setCurrentSessionId(activeId);
+      setStorageReady(true);
+    };
+    void restore();
+    return () => { cancelled = true; };
+  }, [authReady, userProfile.id, isAuthenticated]);
 
   useEffect(() => { try { localStorage.setItem('sayai:last-screen', currentScreen); } catch {} }, [currentScreen]);
   useEffect(() => {
@@ -388,6 +424,26 @@ export default function App() {
           return session;
         });
         localStorage.setItem(`sayai:${scope}:sessions`, JSON.stringify(compactSessions));
+
+        // Keep a private cloud copy for signed-in accounts so history follows them across devices.
+        if (isAuthenticated && supabase && scope !== 'guest') {
+          const cloudSessions = sessions.slice(0, 60).map(session => {
+            const savedBody = localStorage.getItem(`sayai:${scope}:session:${session.id}`);
+            let body = Array.isArray(session.messages) ? session.messages : [];
+            try {
+              const parsedBody = savedBody ? JSON.parse(savedBody) : null;
+              if (Array.isArray(parsedBody)) body = parsedBody;
+            } catch {}
+            return { ...session, messages: body.slice(-150) };
+          });
+          void supabase.from('say_ai_chat_history').upsert({
+            user_id: scope,
+            sessions: cloudSessions,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' }).then(({ error }) => {
+            if (error) console.warn('Could not sync SAY AI chat history to Supabase:', error.message);
+          });
+        }
       } catch (error) {
         console.warn('Could not persist SAY AI chat history:', error);
       }
