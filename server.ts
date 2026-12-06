@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
+import { createClient } from '@supabase/supabase-js';
 
 dotenv.config();
 
@@ -20,22 +21,66 @@ app.use(express.json({ limit: '15mb' }));
 const apiKey = process.env.GEMINI_API_KEY || '';
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
+// Server-only Supabase client. The service-role key must never be sent to the browser.
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+const supabaseServerKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+const supabaseAdmin = supabaseUrl && supabaseServerKey
+  ? createClient(supabaseUrl, supabaseServerKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    })
+  : null;
+
+async function checkDatabase() {
+  if (!supabaseAdmin) return { connected: false, latencyMs: null, error: 'Supabase server credentials are missing' };
+  const startedAt = Date.now();
+  try {
+    const { error } = await supabaseAdmin.from('profiles').select('id', { head: true, count: 'exact' });
+    if (error) return { connected: false, latencyMs: Date.now() - startedAt, error: error.message };
+    return { connected: true, latencyMs: Date.now() - startedAt, error: null };
+  } catch (error: unknown) {
+    return {
+      connected: false,
+      latencyMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.message : String(error)
+    };
+  }
+}
+
+// GET /api/health - real backend and database health check
+app.get('/api/health', async (_req: Request, res: Response) => {
+  const database = await checkDatabase();
+  res.status(database.connected ? 200 : 503).json({
+    status: database.connected ? 'healthy' : 'degraded',
+    app: 'SAY AI',
+    backend: true,
+    database: database.connected,
+    databaseLatencyMs: database.latencyMs,
+    providers: {
+      gemini: apiKey ? 'key_configured' : 'not_configured',
+      supabase: database.connected ? 'connected' : 'disconnected'
+    },
+    ...(database.error ? { databaseError: database.error } : {})
+  });
+});
+
 // GET /api/system-status
-app.get('/api/system-status', (_req: Request, res: Response) => {
+app.get('/api/system-status', async (_req: Request, res: Response) => {
   const hasGemini = Boolean(apiKey);
+  const database = await checkDatabase();
   res.json({
     backend: true,
     edge: true,
-    database: Boolean(process.env.VITE_SUPABASE_URL),
+    database: database.connected,
     activeApis: hasGemini ? 10 : 3,
-    latencyMs: 38,
-    uptime: '99.98%',
+    latencyMs: database.latencyMs,
+    uptime: process.uptime(),
     environment: process.env.NODE_ENV === 'production' ? 'production' : 'development',
     providers: {
-      gemini: hasGemini ? 'connected' : 'not_configured',
-      supabase: process.env.VITE_SUPABASE_URL ? 'connected' : 'local_mode',
-      cloudflareEdge: 'connected'
-    }
+      gemini: hasGemini ? 'key_configured' : 'not_configured',
+      supabase: database.connected ? 'connected' : 'disconnected',
+      cloudflareEdge: 'configured'
+    },
+    ...(database.error ? { databaseError: database.error } : {})
   });
 });
 
