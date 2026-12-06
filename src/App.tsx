@@ -213,7 +213,7 @@ export default function App() {
       })
       .then(data => {
         if (!active) return;
-        setProviders((data.providers || []).map((p: any) => ({ ...p, isEnabled: Boolean(p.enabled), isDefault: p.id === data.selectedProviderId, apiKey: '', status: 'disconnected' })));
+        setProviders((data.providers || []).map((p: any) => ({ ...p, isEnabled: Boolean(p.enabled), isDefault: p.id === data.selectedProviderId, apiKey: '', status: p.apiKeyConfigured ? 'connected' : 'disconnected' })));
         setImageProviders((data.imageProviders || []).map((p: any) => ({ ...p, enabled: Boolean(p.enabled), apiKey: '' })));
         setVideoProviders((data.videoProviders || []).map((p: any) => ({ ...p, enabled: Boolean(p.enabled), apiKey: '' })));
       })
@@ -631,7 +631,7 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Provider test failed.');
       setProviders(prev => prev.map(p => p.id === target.id ? { ...p, status: 'connected', pingMs: Number(data.message?.match(/(\\d+) ms/)?.[1] || 0), apiKeyConfigured: true } : p));
-      setApiConfigMessage('Saved and tested ' + target.name + '.');
+      setApiConfigMessage('Test successful for ' + target.name + '. Press Save to store the settings.');
     } catch (error) {
       setProviders(prev => prev.map(p => p.id === target.id ? { ...p, status: 'error' } : p));
       setApiConfigMessage(error instanceof Error ? error.message : 'Provider test failed.');
