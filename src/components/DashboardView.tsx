@@ -16,7 +16,7 @@ import {
   Video,
   Sliders
 } from 'lucide-react';
-import { ScreenType, UserProfile, SystemHealth } from '../types';
+import { ScreenType, UserProfile, SystemHealth, ChatSession } from '../types';
 
 interface DashboardViewProps {
   onNavigate: (screen: ScreenType) => void;
@@ -24,6 +24,7 @@ interface DashboardViewProps {
   onOpenPro: () => void;
   userProfile: UserProfile;
   systemHealth: SystemHealth;
+  sessions?: ChatSession[];
   onSearch?: (query: string) => void;
   isMobileFrame?: boolean;
   onToggleMobileFrame?: () => void;
@@ -36,6 +37,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenPro,
   userProfile,
   systemHealth,
+  sessions = [],
   onSearch,
   isMobileFrame,
   onToggleMobileFrame,
@@ -46,48 +48,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      onSearch?.(searchQuery.trim());
       onNavigate('chat');
     }
   };
 
-  const recentChats = [
-    {
-      id: '1',
-      title: 'AI Assistant',
-      message: 'Hello! How can I help you today?',
-      timeAgo: '2m ago',
-      iconBg: 'bg-purple-600',
-      icon: MessageSquare,
-      target: 'chat' as ScreenType
-    },
-    {
-      id: '2',
-      title: 'Image Generator',
-      message: 'A beautiful sunset...',
-      timeAgo: '15m ago',
-      iconBg: 'bg-fuchsia-600',
-      icon: ImageIcon,
-      target: 'image' as ScreenType
-    },
-    {
-      id: '3',
-      title: 'Voice Assistant',
-      message: 'Listening...',
-      timeAgo: '1h ago',
-      iconBg: 'bg-emerald-500',
-      icon: Mic,
-      target: 'voice' as ScreenType
-    },
-    {
-      id: '4',
-      title: 'SAY AI',
-      message: 'Always here for you!',
-      timeAgo: '2h ago',
-      iconBg: 'bg-blue-600',
-      icon: MessageSquare,
-      target: 'chat' as ScreenType
-    },
-  ];
+  const recentChats = sessions.slice(0, 4).map((session, index) => ({
+    id: session.id,
+    title: session.title || 'New conversation',
+    message: session.lastMessage || 'No messages yet',
+    timeAgo: session.timeAgo || new Date(session.timestamp).toLocaleDateString(),
+    iconBg: ['bg-purple-600', 'bg-fuchsia-600', 'bg-blue-600', 'bg-indigo-600'][index],
+    icon: MessageSquare,
+    target: 'chat' as ScreenType
+  }));
+  const percentage = (used: number, limit: number) => Math.min(100, Math.max(0, Math.round((used / Math.max(1, limit)) * 100)));
+  const chatPercent = percentage(userProfile.stats.chatUsed, userProfile.stats.chatLimit);
+  const imagePercent = percentage(userProfile.stats.imagesUsed, userProfile.stats.imagesLimit);
+  const voicePercent = percentage(userProfile.stats.voiceUsed, userProfile.stats.voiceLimit);
+  const servicesHealthy = Boolean(systemHealth.backend && systemHealth.database);
 
   return (
     <div className="sayai-dashboard flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
@@ -325,13 +304,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       stroke="#10b981"
                       strokeWidth="4.5"
                       strokeDasharray={163.36}
-                      strokeDashoffset={163.36 * (1 - 0.92)}
+                      strokeDashoffset={163.36 * (1 - chatPercent / 100)}
                       strokeLinecap="round"
                       fill="none"
                       className="filter drop-shadow-[0_0_8px_rgba(16,185,129,0.8)]"
                     />
                   </svg>
-                  <span className="absolute text-xs font-bold text-white">92%</span>
+                  <span className="absolute text-xs font-bold text-white"{chatPercent}%</span>
                 </div>
                 <span className="text-[11px] text-slate-400 mt-2 font-medium">Chat</span>
                 <span className="text-[10px] text-slate-400">Used</span>
@@ -349,13 +328,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       stroke="#c084fc"
                       strokeWidth="4.5"
                       strokeDasharray={163.36}
-                      strokeDashoffset={163.36 * (1 - 0.75)}
+                      strokeDashoffset={163.36 * (1 - imagePercent / 100)}
                       strokeLinecap="round"
                       fill="none"
                       className="filter drop-shadow-[0_0_8px_rgba(192,132,252,0.8)]"
                     />
                   </svg>
-                  <span className="absolute text-xs font-bold text-white">75%</span>
+                  <span className="absolute text-xs font-bold text-white"{imagePercent}%</span>
                 </div>
                 <span className="text-[11px] text-slate-400 mt-2 font-medium">Images</span>
                 <span className="text-[10px] text-slate-400">Used</span>
@@ -373,13 +352,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       stroke="#38bdf8"
                       strokeWidth="4.5"
                       strokeDasharray={163.36}
-                      strokeDashoffset={163.36 * (1 - 0.60)}
+                      strokeDashoffset={163.36 * (1 - voicePercent / 100)}
                       strokeLinecap="round"
                       fill="none"
                       className="filter drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]"
                     />
                   </svg>
-                  <span className="absolute text-xs font-bold text-white">60%</span>
+                  <span className="absolute text-xs font-bold text-white"{voicePercent}%</span>
                 </div>
                 <span className="text-[11px] text-slate-400 mt-2 font-medium">Voice</span>
                 <span className="text-[10px] text-slate-400">Used</span>
@@ -394,30 +373,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]" />
                 <span className="text-sm font-bold text-white">System Status</span>
                 <span className="text-[11px] font-semibold text-emerald-400">
-                  • All Systems Online
+                  • {servicesHealthy ? 'All Systems Online' : 'Service Needs Attention'}
                 </span>
               </div>
 
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${systemHealth.backend ? 'text-emerald-400' : 'text-rose-400'}`} />
                   <span className="text-slate-300">Backend:</span>
-                  <span className="text-emerald-400 font-medium">Connected</span>
+                  <span className={`font-medium ${systemHealth.backend ? 'text-emerald-400' : 'text-rose-400'}`}>{systemHealth.backend ? 'Connected' : 'Unavailable'}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-slate-300">Edge Server:</span>
-                  <span className="text-emerald-400 font-medium">Connected</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="text-slate-300">Deployment:</span>
+                  <span className="text-cyan-300 font-medium">{systemHealth.environment === 'production' ? 'Render' : systemHealth.environment}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${systemHealth.database ? 'text-emerald-400' : 'text-rose-400'}`} />
                   <span className="text-slate-300">Database:</span>
-                  <span className="text-emerald-400 font-medium">Connected</span>
+                  <span className={`font-medium ${systemHealth.database ? 'text-emerald-400' : 'text-rose-400'}`}>{systemHealth.database ? 'Connected' : 'Unavailable'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                   <span className="text-slate-300">APIs:</span>
-                  <span className="text-emerald-400 font-medium">{systemHealth.activeApis} Active</span>
+                  <span className="text-emerald-400 font-medium">{systemHealth.activeApis} Enabled</span>
                 </div>
               </div>
             </div>
