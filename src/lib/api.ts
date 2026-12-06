@@ -5,5 +5,5 @@ import { Capacitor } from '@capacitor/core';
 // Route API calls to the deployed Cloudflare Pages backend on native builds.
 export function apiUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : '/' + path;
-  return Capacitor.isNativePlatform() ? 'https://say-ai.pages.dev' + normalized : normalized;
+  return Capacitor.isNativePlatform() ? 'https://say-ai.onrender.com' + normalized : normalized;
 }

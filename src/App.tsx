@@ -35,7 +35,7 @@ import { apiUrl } from './lib/api';
 import { X, Smartphone, Monitor } from 'lucide-react';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<ScreenType>('dashboard');
+  const [currentScreen, setCurrentScreen] = useState<ScreenType>(() => window.location.pathname === '/admin' ? 'admin' : 'dashboard');
   const [isMobileFrame, setIsMobileFrame] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -49,6 +49,16 @@ export default function App() {
   const [videoProviders, setVideoProviders] = useState<MediaProviderConfig[]>([]);
   const [isSavingApiConfig, setIsSavingApiConfig] = useState(false);
   const [apiConfigMessage, setApiConfigMessage] = useState('');
+
+  useEffect(() => {
+    const onPopState = () => setCurrentScreen(window.location.pathname === '/admin' ? 'admin' : 'dashboard');
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  useEffect(() => {
+    const nextPath = currentScreen === 'admin' || currentScreen === 'api' ? '/admin' : '/';
+    if (window.location.pathname !== nextPath) window.history.pushState({}, '', nextPath);
+  }, [currentScreen]);
 
   // Start as a guest. Privileged access is granted only from the signed-in profile row.
   const [authReady, setAuthReady] = useState(false);
@@ -64,11 +74,11 @@ export default function App() {
     plan: 'Free',
     avatarUrl: '/assets/extracted/user-avatar.png',
     stats: {
-      chatUsed: 46,
+      chatUsed: 0,
       chatLimit: 50,
-      imagesUsed: 15,
+      imagesUsed: 0,
       imagesLimit: 20,
-      voiceUsed: 18,
+      voiceUsed: 0,
       voiceLimit: 30
     },
     appearance: (() => {
@@ -81,8 +91,10 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const bg = localStorage.getItem('sayai:dashboard-bg') || '#f2f2f2';
-      const accent = localStorage.getItem('sayai:dashboard-accent') || '#3565e9';
+      const savedBg = localStorage.getItem('sayai:dashboard-bg');
+      const savedAccent = localStorage.getItem('sayai:dashboard-accent');
+      const bg = !savedBg || savedBg.toLowerCase() === '#f2f2f2' ? '#050614' : savedBg;
+      const accent = !savedAccent || savedAccent.toLowerCase() === '#3565e9' ? '#8b5cf6' : savedAccent;
       document.documentElement.style.setProperty('--sayai-dashboard-bg', bg);
       document.documentElement.style.setProperty('--sayai-dashboard-accent', accent);
     } catch {}
@@ -329,7 +341,7 @@ export default function App() {
         activeApis: Number.isFinite(Number(data.activeApis)) ? Number(data.activeApis) : 0,
         latencyMs: Math.round(performance.now() - startedAt),
         uptime: 'Not provided by host',
-        environment: data.environment === 'cloudflare-pages' ? 'cloudflare-pages' : 'development'
+        environment: String(data.environment || 'production')
       });
     }).catch(() => {
       if (!active) return;
@@ -802,6 +814,7 @@ export default function App() {
             onLogout={handleLogout}
             userProfile={userProfile}
             onUpdateProfile={(updated) => setUserProfile((prev) => ({ ...prev, ...updated }))}
+            onLogin={() => setCurrentScreen('auth')}
           />
         );
       case 'api':
@@ -855,10 +868,10 @@ export default function App() {
   };
 
   if (!authReady) return <div className="min-h-screen bg-[#07121b] text-white flex items-center justify-center">Checking secure account…</div>;
-  if (!isAuthenticated) return <AuthView />;
+  if (currentScreen === 'auth') return <AuthView onBack={() => setCurrentScreen('settings')} />;
 
   return (
-    <div className="min-h-screen bg-[#050614] text-white flex flex-col font-sans selection:bg-purple-500/30 selection:text-purple-200">
+    <div className="sayai-app min-h-screen bg-[#050614] text-white flex flex-col font-sans selection:bg-purple-500/30 selection:text-purple-200">
       <Header
         currentScreen={currentScreen}
         onNavigate={setCurrentScreen}

@@ -9,7 +9,8 @@ export type ScreenType =
   | 'pro'
   | 'settings'
   | 'profile'
-  | 'admin';
+  | 'admin'
+  | 'auth';
 
 export interface ChatMessage {
   id: string;

@@ -238,7 +238,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="mt-4"><h3 className="text-lg font-bold text-white tracking-wide">Video AI</h3><p className="text-xs text-sky-200/80 mt-1">Create videos with AI providers</p></div>
         </div>
-        {userProfile.role === 'admin' && (
+        {false && userProfile.role === 'admin' && (
           <div
             onClick={() => onNavigate('api')}
             className="group relative rounded-2xl p-5 bg-gradient-to-b from-[#0d2939]/90 to-[#080d28]/90 border border-cyan-500/25 hover:border-cyan-400/50 transition-all duration-300 shadow-lg cursor-pointer hover:-translate-y-1"

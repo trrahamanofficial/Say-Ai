@@ -28,6 +28,7 @@ interface SettingsViewProps {
   onLogout: () => void;
   userProfile: UserProfile;
   onUpdateProfile: (updated: Partial<UserProfile>) => void;
+  onLogin: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -36,7 +37,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenPro,
   onLogout,
   userProfile,
-  onUpdateProfile
+  onUpdateProfile,
+  onLogin
 }) => {
   const [darkMode, setDarkMode] = useState(userProfile.appearance.theme === 'dark');
   const [brightness, setBrightness] = useState(userProfile.appearance.brightness);
@@ -46,8 +48,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setBrightness(userProfile.appearance.brightness);
   }, [userProfile.appearance.theme, userProfile.appearance.brightness]);
   const [activeModal, setActiveModal] = useState<string | null>(null);
-  const [dashboardBg, setDashboardBg] = useState(() => localStorage.getItem('sayai:dashboard-bg') || '#f2f2f2');
-  const [dashboardAccent, setDashboardAccent] = useState(() => localStorage.getItem('sayai:dashboard-accent') || '#3565e9');
+  const [dashboardBg, setDashboardBg] = useState(() => {
+    const saved = localStorage.getItem('sayai:dashboard-bg');
+    return !saved || saved.toLowerCase() === '#f2f2f2' ? '#050614' : saved;
+  });
+  const [dashboardAccent, setDashboardAccent] = useState(() => {
+    const saved = localStorage.getItem('sayai:dashboard-accent');
+    return !saved || saved.toLowerCase() === '#3565e9' ? '#8b5cf6' : saved;
+  });
 
   useEffect(() => {
     document.documentElement.style.setProperty('--sayai-dashboard-bg', dashboardBg);
@@ -230,7 +238,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {p.name}
             </button>
           ))}
-          <button type="button" onClick={() => { setDashboardBg('#f2f2f2'); setDashboardAccent('#3565e9'); }} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700 text-white">Reset</button>
+          <button type="button" onClick={() => { setDashboardBg('#050614'); setDashboardAccent('#8b5cf6'); }} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700 text-white">Reset</button>
         </div>
       </div>
 
@@ -242,7 +250,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <button
-          onClick={() => setActiveModal('login')}
+          onClick={onLogin}
           className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-purple-950/30 transition-all cursor-pointer text-left"
         >
           <div className="flex items-center gap-3">
@@ -264,7 +272,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </button>
       </div>
 
-      {isAdmin && (
+      {false && isAdmin && (
         <div className="rounded-2xl p-4 bg-[#0a0e2a]/80 border border-purple-900/30 space-y-2">
           <div className="flex items-center gap-2 text-slate-300 text-sm font-bold pb-2 border-b border-purple-900/20">
             <Shield className="w-4 h-4 text-purple-400" />

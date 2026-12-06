@@ -5,7 +5,9 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 
-export const AuthView: React.FC = () => {
+interface AuthViewProps { onBack?: () => void; }
+
+export const AuthView: React.FC<AuthViewProps> = ({ onBack }) => {
   const [mode, setMode] = useState<'signin'|'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,9 +22,9 @@ export const AuthView: React.FC = () => {
   }, []);
 
   const openInChrome = () => {
-    const target = 'https://say-ai.pages.dev/';
+    const target = 'https://say-ai.onrender.com/';
     if (/Android/i.test(navigator.userAgent)) {
-      window.location.href = 'intent://say-ai.pages.dev/#Intent;scheme=https;package=com.android.chrome;end';
+      window.location.href = 'intent://say-ai.onrender.com/#Intent;scheme=https;package=com.android.chrome;end';
       return;
     }
     window.open(target, '_blank', 'noopener,noreferrer');
@@ -124,6 +126,7 @@ export const AuthView: React.FC = () => {
   return (
     <main className="sayai-auth min-h-screen w-full flex items-center justify-center px-4 py-8">
       <section className="sayai-auth-card w-full max-w-md rounded-[30px] p-6 sm:p-8">
+        {onBack && <button type="button" onClick={onBack} className="mb-4 rounded-lg border border-slate-300/30 px-3 py-2 text-sm font-semibold text-slate-600">Back to SAY AI</button>}
         <div className="flex justify-center mb-6"><SayAiLogo size="xl" showSubtitle={false} /></div>
         <p className="text-center text-xs font-bold uppercase tracking-[.22em] text-cyan-700 mb-2">Your personal AI workspace</p>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-center text-slate-900">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>

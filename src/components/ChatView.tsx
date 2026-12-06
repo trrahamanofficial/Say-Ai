@@ -85,25 +85,7 @@ const ChatMessageList = React.memo(({
                   </div>
                 )}
 
-                {/* 1-Click Download Card inside chat bubble if message mentions ZIP or source */}
-                {!isUser && (msg.text.includes('SAY-AI-FULL-PROJECT.zip') || msg.text.includes('Download') || msg.id === 'msg-2') && (
-                  <div className="mt-3 p-2.5 rounded-xl bg-purple-950/80 border border-purple-400/40 shadow-inner flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xl">📦</span>
-                      <div className="truncate">
-                        <div className="font-bold text-white text-xs truncate">SAY-AI-FULL-PROJECT.zip</div>
-                        <div className="text-[10px] text-purple-300">Complete project source • 1-Click</div>
-                      </div>
-                    </div>
-                    <a
-                      href="/SAY-AI-FULL-PROJECT.zip"
-                      download="SAY-AI-FULL-PROJECT.zip"
-                      className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs flex-shrink-0 shadow-[0_0_10px_rgba(168,85,247,0.5)] active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Download</span>
-                    </a>
-                  </div>
-                )}
+
 
                 {/* Copy appears only after the message bubble is tapped */}
                 {selectedCopyId === msg.id && (
@@ -411,7 +393,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   };
 
   return (
-    <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain', backgroundColor: 'var(--sayai-dashboard-bg, #f2f2f2)', color: 'var(--sayai-dashboard-text, #111)' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-full max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-0">
+    <div onPointerDownCapture={handleChatPointerDown} onPointerMoveCapture={handleChatPointerMove} onPointerUpCapture={handleChatPointerUp} onPointerCancelCapture={handleChatPointerCancel} style={{ touchAction: 'pan-y', overscrollBehavior: 'contain', backgroundColor: 'var(--sayai-dashboard-bg, #050614)', color: 'var(--sayai-dashboard-text, #fff)' }} className="sayai-chat sayai-screen relative flex-1 flex flex-col min-h-0 h-full max-w-4xl mx-auto w-full px-3 sm:px-4 pt-2 pb-0">
       <div className="sayai-reference-toolbar absolute top-0 left-0 z-30 flex h-20 w-full shrink-0 items-center justify-between px-4 pointer-events-none">
         <div role="button" tabIndex={0} onClick={() => onNavigate('history')} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigate('history'); } }} style={{ width: menuSettings.buttonSize + 'px', height: menuSettings.buttonSize + 'px', position: 'absolute', left: menuSettings.left + 'px', top: menuSettings.top + 'px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', backgroundColor: 'transparent', border: 0, outline: 0, boxShadow: 'none', padding: 0, appearance: 'none', cursor: 'pointer' }} className="pointer-events-auto text-current" aria-label="Open menu" title="Menu">
           <span style={{ fontSize: menuSettings.iconSize + 'px', lineHeight: 1, background: 'none', backgroundColor: 'transparent' }} className="inline-block">☰</span>
