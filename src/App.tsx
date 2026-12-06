@@ -14,6 +14,9 @@ import {
   UserProfile,
   SystemHealth
 } from './types';
+import { Header } from './components/Header';
+import { Sidebar } from './components/Sidebar';
+import { BottomNav } from './components/BottomNav';
 import { DashboardView } from './components/DashboardView';
 import { ChatView } from './components/ChatView';
 import { ImageGenView } from './components/ImageGenView';
@@ -32,8 +35,9 @@ import { apiUrl } from './lib/api';
 import { X, Smartphone, Monitor } from 'lucide-react';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<ScreenType>('chat');
+  const [currentScreen, setCurrentScreen] = useState<ScreenType>('dashboard');
   const [isMobileFrame, setIsMobileFrame] = useState(false);
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(2);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -854,39 +858,73 @@ export default function App() {
   if (!isAuthenticated) return <AuthView />;
 
   return (
-    <div className={`sayai-app min-h-screen ${currentScreen === 'chat' ? 'bg-[#f2f2f2] text-[#111]' : 'bg-[#07121b] text-white'} flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-100`}>
-      {/* Main Container Layout */}
+    <div className="min-h-screen bg-[#050614] text-white flex flex-col font-sans selection:bg-purple-500/30 selection:text-purple-200">
+      <Header
+        currentScreen={currentScreen}
+        onNavigate={setCurrentScreen}
+        isMobileFrame={isMobileFrame}
+        onToggleMobileFrame={() => setIsMobileFrame(!isMobileFrame)}
+        onOpenNotifications={() => setIsNotificationOpen(true)}
+        onOpenPro={() => setCurrentScreen('pro')}
+        onOpenMobileMenu={() => setIsMobileDrawerOpen(true)}
+        onDownloadProjectZip={handleDownloadProjectZip}
+        unreadCount={unreadNotifications}
+      />
       <div className="flex-1 flex overflow-hidden">
-        {/* Center Canvas Area */}
-        <main className={`sayai-main flex-1 overflow-y-auto flex flex-col items-center justify-start pb-0 ${currentScreen === 'chat' || currentScreen === 'history' ? 'sayai-main-chat' : ''}`}>
+        {!isMobileFrame && (
+          <div className="hidden lg:block">
+            <Sidebar
+              currentScreen={currentScreen}
+              onNavigate={setCurrentScreen}
+              onOpenPro={() => setCurrentScreen('pro')}
+              onLogout={handleLogout}
+              onDownloadProjectZip={handleDownloadProjectZip}
+            />
+          </div>
+        )}
+        <main className="flex-1 overflow-y-auto flex flex-col items-center justify-start pb-20 sm:pb-8">
           {isMobileFrame ? (
-            /* Simulated Mobile Smartphone Frame matching Image 1, 2, 3, 4 */
             <div className="w-full max-w-sm sm:max-w-md my-4 px-2">
               <div className="rounded-[44px] p-3 bg-gradient-to-b from-[#1b204e] via-[#090c29] to-[#040615] border-4 border-purple-500/40 shadow-[0_0_50px_rgba(139,92,246,0.35)] relative overflow-hidden">
-                {/* Mobile Camera Notch & Status Bar */}
                 <div className="flex items-center justify-between px-6 py-1.5 text-[11px] text-slate-300 select-none">
                   <span className="font-bold">9:41</span>
                   <div className="w-20 h-4 bg-black rounded-full" />
                   <span className="font-semibold">87% 🔋</span>
                 </div>
-
-                {/* Mobile Screen Content */}
                 <div className="min-h-[680px] max-h-[750px] overflow-y-auto rounded-[32px] bg-[#050614] p-1 flex flex-col justify-between">
                   {renderScreen()}
-                  
+                  <BottomNav currentScreen={currentScreen} onNavigate={setCurrentScreen} onOpenPro={() => setCurrentScreen('pro')} />
                 </div>
               </div>
             </div>
           ) : (
-            /* Responsive Full Desktop or Mobile View */
-            <div className="w-full flex-1 flex flex-col">
-              {renderScreen()}
-            </div>
+            <div className="w-full flex-1 flex flex-col">{renderScreen()}</div>
           )}
         </main>
       </div>
-
-      {/* Notifications Modal */}
+      {!isMobileFrame && (
+        <div className="block lg:hidden">
+          <BottomNav currentScreen={currentScreen} onNavigate={setCurrentScreen} onOpenPro={() => setCurrentScreen('pro')} />
+        </div>
+      )}
+      {isMobileDrawerOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex">
+          <div className="w-72 bg-[#07091e] h-full flex flex-col justify-between p-4 shadow-2xl relative">
+            <button onClick={() => setIsMobileDrawerOpen(false)} className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white cursor-pointer" aria-label="Close menu">
+              <X className="w-5 h-5" />
+            </button>
+            <Sidebar
+              currentScreen={currentScreen}
+              onNavigate={setCurrentScreen}
+              onOpenPro={() => { setIsMobileDrawerOpen(false); setCurrentScreen('pro'); }}
+              onLogout={async () => { setIsMobileDrawerOpen(false); await handleLogout(); }}
+              onDownloadProjectZip={handleDownloadProjectZip}
+              onCloseMobileDrawer={() => setIsMobileDrawerOpen(false)}
+            />
+          </div>
+          <div className="flex-1" onClick={() => setIsMobileDrawerOpen(false)} />
+        </div>
+      )}
       <NotificationModal
         isOpen={isNotificationOpen}
         onClose={() => setIsNotificationOpen(false)}
@@ -896,4 +934,5 @@ export default function App() {
       <AppUpdatePrompt />
     </div>
   );
+}
 }
