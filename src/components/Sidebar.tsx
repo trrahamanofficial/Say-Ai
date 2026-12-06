@@ -1,23 +1,103 @@
 import React from 'react';
-import { MessageSquare, PanelLeftClose, Plus } from 'lucide-react';
+import {
+  LayoutDashboard,
+  MessageSquare,
+  Image as ImageIcon,
+  Mic,
+  History,
+  Settings,
+  User,
+  LogOut,
+  Video,
+  ArrowRight
+} from 'lucide-react';
 import { SayAiLogo } from './Logo';
-import { ChatSession, ScreenType } from '../types';
-interface SidebarProps { isAdmin?: boolean; currentScreen: ScreenType; currentSessionId: string; sessions: ChatSession[]; onNavigate: (screen: ScreenType) => void; onNewChat: () => void; onSelectSession: (session: ChatSession) => void; onCloseMobileDrawer?: () => void; className?: string; }
-export const Sidebar: React.FC<SidebarProps> = ({ currentScreen, currentSessionId, sessions, onNavigate, onNewChat, onSelectSession, onCloseMobileDrawer, className = '' }) => {
-  const close = () => onCloseMobileDrawer?.();
-  const startNewChat = () => { onNewChat(); onNavigate('chat'); close(); };
+import { ScreenType } from '../types';
+
+interface SidebarProps {
+  currentScreen: ScreenType;
+  onNavigate: (screen: ScreenType) => void;
+  onOpenPro: () => void;
+  onLogout: () => void;
+  onDownloadProjectZip: () => void;
+  className?: string;
+  onCloseMobileDrawer?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  currentScreen,
+  onNavigate,
+  onOpenPro,
+  onLogout,
+  onDownloadProjectZip,
+  className = '',
+  onCloseMobileDrawer
+}) => {
+  const navItems = [
+    { id: 'dashboard' as ScreenType, label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'chat' as ScreenType, label: 'AI Chat', icon: MessageSquare },
+    { id: 'image' as ScreenType, label: 'Image Generator', icon: ImageIcon },
+    { id: 'video' as ScreenType, label: 'Video Generator', icon: Video },
+    { id: 'voice' as ScreenType, label: 'Voice Assistant', icon: Mic },
+    { id: 'history' as ScreenType, label: 'Chat History', icon: History },
+    { id: 'settings' as ScreenType, label: 'Settings', icon: Settings },
+    { id: 'profile' as ScreenType, label: 'Profile', icon: User },
+  ];
+
+  const handleSelect = (id: ScreenType) => {
+    onNavigate(id);
+    onCloseMobileDrawer?.();
+  };
+
   return (
-    <aside className={`w-64 h-full min-h-0 flex-shrink-0 flex flex-col bg-[#111111] text-white border-r border-white/10 p-3 select-none ${className}`}>
-      <div className="flex items-center justify-between px-2 pt-2 pb-5"><button onClick={() => { onNavigate('chat'); close(); }} className="flex items-center text-left hover:opacity-90 transition-opacity" aria-label="SAY AI home"><SayAiLogo size="md" showSubtitle={false} /></button>{onCloseMobileDrawer && <button onClick={close} className="h-9 w-9 grid place-items-center rounded-lg text-[#a3a3a3] hover:text-white hover:bg-white/10" aria-label="Close history"><PanelLeftClose className="h-5 w-5" /></button>}</div>
-      <button onClick={startNewChat} className="w-full flex items-center gap-3 rounded-xl border border-white/15 bg-[#252525] hover:bg-[#333333] px-3 py-3 text-sm font-medium text-white transition-colors"><Plus className="h-4 w-4 text-white" /><span>New chat</span></button>
-\n      <div className="mt-6 mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-[#a3a3a3]">Recent</div>
-      <div className="min-h-0 flex-1 overflow-y-auto space-y-1 pr-1">
-        {sessions.length === 0 ? <div className="px-3 py-4 text-xs leading-5 text-[#888888]">Your conversations will appear here.</div> : sessions.slice(0, 60).map(session => {
-          const active = currentScreen === 'chat' && currentSessionId === session.id;
-          return <button key={session.id} onClick={() => { onSelectSession(session); onNavigate('chat'); close(); }} className={`w-full flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? 'bg-[#3a3a3a] text-white' : 'text-[#d4d4d4] hover:bg-[#292929] hover:text-white'}`}><MessageSquare className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#a3a3a3]" /><span className="min-w-0 flex-1"><span className="block truncate text-[13px]">{session.title || 'New conversation'}</span><span className="mt-0.5 block truncate text-[11px] text-[#888888]">{session.lastMessage || 'No messages yet'}</span></span></button>;
-        })}
+    <aside className={`w-64 flex-shrink-0 flex flex-col justify-between bg-[#07091e]/90 border-r border-purple-900/30 p-4 select-none ${className}`}>
+      <div>
+        <div className="pt-2 pb-6 px-2 border-b border-purple-900/20 mb-4">
+          <button onClick={() => handleSelect('dashboard')} className="flex items-center text-left w-full cursor-pointer hover:opacity-95 transition-opacity">
+            <SayAiLogo size="md" showSubtitle={true} />
+          </button>
+        </div>
+        <nav className="space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentScreen === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleSelect(item.id)}
+                className={`w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  isActive
+                    ? 'bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 text-white shadow-[0_0_20px_rgba(147,51,234,0.4)] border border-purple-400/40 font-semibold'
+                    : 'text-slate-300 hover:text-white hover:bg-purple-950/30 hover:border hover:border-purple-800/30'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-purple-300'}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+          <button onClick={onLogout} className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-950/20 transition-all cursor-pointer">
+            <LogOut className="w-4 h-4 text-red-400" />
+            <span>Logout</span>
+          </button>
+        </nav>
       </div>
-      <div className="mt-3 border-t border-white/10 px-2 pt-3 text-[11px] text-[#888888]">SAY AI</div>
+      <div className="pt-4 space-y-3">
+        <div className="relative rounded-2xl p-4 bg-gradient-to-b from-purple-950/60 to-indigo-950/80 border border-purple-500/30 overflow-hidden shadow-[0_0_25px_rgba(147,51,234,0.2)]">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-xl pointer-events-none" />
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="text-xl">👑</span>
+            <div className="text-sm font-bold text-white tracking-wide">SAY AI <span className="text-amber-400">Pro</span></div>
+          </div>
+          <p className="text-xs text-purple-200/80 mb-3">Unlock More Power</p>
+          <button onClick={onOpenPro} className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold text-xs tracking-wide shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all">
+            <span>Upgrade Now</span><ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <div className="text-center text-[11px] text-slate-500 leading-tight pt-2">
+          <p>Version 1.0.0</p><p>© 2026 SAY AI. All rights reserved.</p>
+        </div>
+      </div>
     </aside>
   );
 };
