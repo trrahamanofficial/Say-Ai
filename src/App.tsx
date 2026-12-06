@@ -776,6 +776,7 @@ export default function App() {
             onOpenPro={() => setCurrentScreen('pro')}
             userProfile={userProfile}
             systemHealth={systemHealth}
+            sessions={sessions}
             isMobileFrame={isMobileFrame}
             onToggleMobileFrame={() => setIsMobileFrame(!isMobileFrame)}
             onDownloadProjectZip={handleDownloadProjectZip}

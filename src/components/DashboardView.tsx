@@ -253,7 +253,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             <div className="space-y-2.5">
-              {recentChats.map((chat) => {
+              {recentChats.length === 0 ? (
+                <p className="rounded-xl border border-purple-900/20 bg-[#0e1338]/40 p-4 text-xs text-slate-400">No recent chats yet. Start a conversation and it will appear here.</p>
+              ) : recentChats.map((chat) => {
                 const Icon = chat.icon;
                 return (
                   <div
@@ -370,9 +372,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="sayai-system-card rounded-2xl p-4 sm:p-5 bg-[#0a0e2a]/80 border border-purple-900/30 flex items-center justify-between gap-4">
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]" />
+                <span className={`w-2.5 h-2.5 rounded-full ${servicesHealthy ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]' : 'bg-rose-400 shadow-[0_0_8px_#f43f5e]'}`} />
                 <span className="text-sm font-bold text-white">System Status</span>
-                <span className="text-[11px] font-semibold text-emerald-400">
+                <span className={`text-[11px] font-semibold ${servicesHealthy ? 'text-emerald-400' : 'text-rose-400'}`}>
                   • {servicesHealthy ? 'All Systems Online' : 'Service Needs Attention'}
                 </span>
               </div>
@@ -394,9 +396,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className={`font-medium ${systemHealth.database ? 'text-emerald-400' : 'text-rose-400'}`}>{systemHealth.database ? 'Connected' : 'Unavailable'}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${systemHealth.activeApis > 0 ? 'text-emerald-400' : 'text-rose-400'}`} />
                   <span className="text-slate-300">APIs:</span>
-                  <span className="text-emerald-400 font-medium">{systemHealth.activeApis} Enabled</span>
+                  <span className={`font-medium ${systemHealth.activeApis > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{systemHealth.activeApis} Enabled</span>
                 </div>
               </div>
             </div>
