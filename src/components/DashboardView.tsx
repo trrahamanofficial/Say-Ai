@@ -312,7 +312,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="filter drop-shadow-[0_0_8px_rgba(16,185,129,0.8)]"
                     />
                   </svg>
-                  <span className="absolute text-xs font-bold text-white"{chatPercent}%</span>
+                  <span className="absolute text-xs font-bold text-white">{chatPercent}%</span>
                 </div>
                 <span className="text-[11px] text-slate-400 mt-2 font-medium">Chat</span>
                 <span className="text-[10px] text-slate-400">Used</span>
@@ -336,7 +336,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="filter drop-shadow-[0_0_8px_rgba(192,132,252,0.8)]"
                     />
                   </svg>
-                  <span className="absolute text-xs font-bold text-white"{imagePercent}%</span>
+                  <span className="absolute text-xs font-bold text-white">{imagePercent}%</span>
                 </div>
                 <span className="text-[11px] text-slate-400 mt-2 font-medium">Images</span>
                 <span className="text-[10px] text-slate-400">Used</span>
@@ -360,7 +360,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="filter drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]"
                     />
                   </svg>
-                  <span className="absolute text-xs font-bold text-white"{voicePercent}%</span>
+                  <span className="absolute text-xs font-bold text-white">{voicePercent}%</span>
                 </div>
                 <span className="text-[11px] text-slate-400 mt-2 font-medium">Voice</span>
                 <span className="text-[10px] text-slate-400">Used</span>
