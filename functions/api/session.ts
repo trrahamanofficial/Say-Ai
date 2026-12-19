@@ -1,0 +1,2 @@
+import {readSession,json,type Env} from '../_lib/auth';
+export const onRequestGet:PagesFunction<Env>=async({request,env})=>{const role=await readSession(request,env);return json({authenticated:!!role,role},200,{'Cache-Control':'no-store'});};
