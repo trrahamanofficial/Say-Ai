@@ -22,8 +22,14 @@ export default function App(){
  useEffect(()=>{refresh();},[]);
  async function login(e:React.FormEvent){
   e.preventDefault();setError('');
-  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password}),credentials:'include'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Password ভুল হয়েছে');setRole(d.role);setPassword('');}
-  catch(e:any){setError(e.message||'প্রবেশ করা যায়নি');}
+  try{
+   const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({password}),credentials:'include'});
+   const raw=await r.text();let d:any={};
+   try{d=raw?JSON.parse(raw):{};}catch{throw new Error('Login সার্ভার থেকে সঠিক উত্তর আসেনি। একটু পরে আবার চেষ্টা করুন।');}
+   if(!r.ok)throw new Error(d.error||'Password ভুল হয়েছে');
+   if(!d.role)throw new Error('Login সম্পূর্ণ হয়নি। Cloudflare API configuration পরীক্ষা করুন।');
+   setRole(d.role);setPassword('');
+  }catch(e:any){setError(e.message||'প্রবেশ করা যায়নি');}
  }
  async function logout(){stopMic();await fetch('/api/logout',{method:'POST',credentials:'include'});setRole(null);setMessages([]);}
  async function ask(text:string){
